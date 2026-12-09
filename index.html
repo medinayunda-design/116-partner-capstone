@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service Explainer — iPhone prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--navy:#1B2A4E;--navy-2:#0F1A33;--navy-soft:#E8ECF5;--ground:#F2F3F5;--line:#E3E5E9;--line-2:#C9CDD4;--ink:#14171F;--ink-2:#2A2F3A;--muted:#5B6270;--muted-2:#4A5160;--red:#B42318;--red-bg:#FDECEA;--amb:#8A5300;--amb-bg:#FFF4DE;--grn:#1E6B3F;--grn-bg:#E6F4EC;--hl:#E2552B}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink);background:#E6E8EC;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font-family:inherit;color:inherit;cursor:pointer}
+a{color:var(--navy)}
+input,textarea{font-family:inherit}
+:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+
+/* stage */
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:56px;padding:20px}
+.side{width:260px;flex:none;display:flex;flex-direction:column;gap:18px}
+.side h1{margin:0;font-size:22px;letter-spacing:-.02em;font-weight:600}
+.side p{margin:0;font-size:13px;line-height:1.55;color:var(--muted-2)}
+.jump{display:flex;flex-direction:column;gap:2px;background:#fff;border-radius:16px;padding:8px}
+.jump button{display:flex;justify-content:space-between;align-items:center;height:38px;padding:0 12px;border:0;background:none;border-radius:10px;font-size:13px;text-align:left}
+.jump button:hover{background:var(--ground)}
+.jump button.on{background:var(--navy-soft);color:var(--navy);font-weight:600}
+.jump span{font-size:11px;color:var(--muted)}
+.reset{height:40px;border:1px solid var(--line-2);background:#fff;border-radius:10px;font-size:13px;font-weight:500}
+.phone-wrap{flex:none;transform-origin:center center}
+.phone{width:418px;height:872px;border-radius:64px;background:#0B0D12;padding:14px;box-shadow:0 0 0 2px #2A2D35,0 30px 80px rgba(20,23,31,.28);position:relative}
+.phone:before{content:"";position:absolute;left:-3px;top:180px;width:3px;height:64px;background:#2A2D35;border-radius:2px 0 0 2px;box-shadow:0 84px 0 #2A2D35}
+.phone:after{content:"";position:absolute;right:-3px;top:230px;width:3px;height:96px;background:#2A2D35;border-radius:0 2px 2px 0}
+.screen{width:390px;height:844px;border-radius:50px;overflow:hidden;position:relative;background:#fff;isolation:isolate}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000;z-index:95}
+.sbar{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 46px;font-size:16px;font-weight:600;z-index:50;background:#fff;pointer-events:none}
+.sbar .r{display:flex;gap:6px;align-items:center}
+.homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:136px;height:5px;border-radius:3px;background:#14171F;z-index:95;pointer-events:none}
+#views{position:absolute;top:54px;left:0;right:0;bottom:0;overflow:hidden}
+body.mobile{background:#fff}
+body.mobile .stage{padding:0;gap:0}
+body.mobile .side{display:none}
+body.mobile .phone-wrap{transform:none!important;width:100%;height:100%}
+body.mobile .phone{width:100%;height:100%;border-radius:0;padding:0;box-shadow:none;background:#fff}
+body.mobile .phone:before,body.mobile .phone:after,body.mobile .island,body.mobile .sbar,body.mobile .homebar{display:none}
+body.mobile .screen{width:100%;height:100%;border-radius:0}
+body.mobile #views{top:0}
+
+/* views */
+.view{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:24px}
+.scroll::-webkit-scrollbar{display:none}
+.v-in-r{animation:inR .32s cubic-bezier(.2,.8,.2,1)}
+.v-out-l{animation:outL .32s cubic-bezier(.2,.8,.2,1) forwards}
+.v-in-l{animation:inL .32s cubic-bezier(.2,.8,.2,1)}
+.v-out-r{animation:outR .32s cubic-bezier(.2,.8,.2,1) forwards;z-index:5}
+.v-fade{animation:fade .2s ease}
+@keyframes inR{from{transform:translateX(100%)}to{transform:none}}
+@keyframes outL{to{transform:translateX(-28%);opacity:.6}}
+@keyframes inL{from{transform:translateX(-28%)}to{transform:none}}
+@keyframes outR{to{transform:translateX(100%)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+.hdr{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;padding:12px 24px 10px;min-height:56px}
+.brand{font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--navy)}
+.dots{display:flex;gap:3px;margin-top:5px}.dots i{width:4px;height:4px;border-radius:2px;background:var(--navy)}
+.back{display:flex;align-items:center;gap:2px;height:44px;margin-left:-10px;padding:0 8px;border:0;background:none;font-size:15px;font-weight:500;color:var(--navy)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--ground);border:0;font-size:12px;font-weight:500}
+.pad{padding:0 24px}
+.h1{margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.sub{font-size:12px;color:var(--muted)}
+.lead{margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--muted-2)}
+.panel{background:var(--ground);border-radius:20px}
+.card{border:1px solid var(--line);border-radius:16px}
+.sect{margin:24px 24px 0;padding-top:20px;border-top:1px solid var(--line)}
+.sect h2{margin:0;font-size:15px;font-weight:600}
+.sect p{margin:8px 0 0;font-size:14px;line-height:1.55;color:var(--ink-2)}
+.label{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;padding:0 8px 10px}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.p-red{background:var(--red-bg);color:var(--red)}.p-yel{background:var(--amb-bg);color:var(--amb)}.p-grn{background:var(--grn-bg);color:var(--grn)}.p-nav{background:var(--navy-soft);color:var(--navy)}.p-gry{background:var(--ground);color:var(--muted-2)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:12px;border:0;background:var(--navy);color:#fff;font-size:15px;font-weight:600;width:100%;text-decoration:none}
+.btn:active{background:var(--navy-2)}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line-2)}
+.btn.sm{height:40px;font-size:13px;width:auto;padding:0 14px}
+.btn[disabled]{background:var(--line);color:var(--muted);cursor:default}
+.ai{display:inline-flex;align-items:center;font-size:10px;font-weight:700;color:var(--navy);background:var(--navy-soft);padding:2px 6px;border-radius:4px;letter-spacing:.03em}
+.bottom{flex:none;background:#fff;border-top:1px solid var(--line)}
+.actions{padding:14px 16px 14px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px 26px}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border:0;background:none;font-size:11px;color:var(--muted)}
+.tabs button.on{color:var(--navy);font-weight:600}
+.row-link{display:flex;align-items:center;justify-content:space-between;min-height:48px;width:100%;border:0;background:none;font-size:14px;color:var(--navy);font-weight:600;padding:0;text-align:left}
+.toast{position:absolute;left:16px;right:16px;bottom:110px;z-index:80;background:var(--ink);color:#fff;border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.2);animation:toast .25s ease}
+@keyframes toast{from{transform:translateY(12px);opacity:0}}
+.sheet-bg{position:absolute;inset:0;z-index:75;background:rgba(20,23,31,.35);display:flex;align-items:flex-end;animation:fade .2s}
+.sheet{width:100%;background:#fff;border-radius:24px 24px 0 0;padding:10px 20px 36px;animation:up .28s cubic-bezier(.2,.8,.2,1)}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line-2);margin:0 auto 16px}
+@keyframes up{from{transform:translateY(100%)}}
+.inp{height:48px;border:1px solid var(--line-2);border-radius:12px;padding:0 14px;font-size:15px;width:100%;background:#fff}
+.err{font-size:12px;color:var(--red);margin-top:6px}
+.seg{display:flex;gap:8px}
+.seg button{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:#fff;font-size:12px;font-weight:500}
+.seg button.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+.hscroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 24px}
+.hscroll::-webkit-scrollbar{display:none}
+.typing span{display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--muted);margin-right:3px;animation:blink 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes blink{50%{opacity:.25}}
+.pulse{animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (max-width:760px){.side{display:none}}
+
+.icon-btn{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--ground);border:0;color:var(--navy)}
+.link-btn{border:0;background:none;padding:0;font:600 13px Inter,sans-serif;color:var(--navy);cursor:pointer}
+.drawer-bg{position:absolute;inset:0;z-index:78;background:rgba(20,23,31,.42);animation:fade .22s ease}
+.drawer-bg.out{animation:fadeOut .2s ease forwards}.drawer-bg.out .drawer{animation:drawerOut .2s ease forwards}
+@keyframes fadeOut{to{opacity:0}}@keyframes drawerIn{from{transform:translateX(-100%)}}@keyframes drawerOut{to{transform:translateX(-100%)}}
+.drawer{position:absolute;top:0;left:0;bottom:0;width:312px;background:#fff;border-radius:0 24px 24px 0;box-shadow:8px 0 30px rgba(20,23,31,.18);display:flex;flex-direction:column;padding:62px 16px 30px;box-sizing:border-box;animation:drawerIn .3s cubic-bezier(.2,.8,.2,1);overflow-y:auto}
+body.mobile .drawer{padding-top:24px}
+.d-label{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted);padding:20px 12px 6px}
+.d-item{display:flex;align-items:center;justify-content:space-between;width:100%;height:44px;padding:0 12px;border-radius:12px;border:0;background:none;font-size:15px;color:var(--ink);text-align:left}
+.d-item:hover{background:var(--ground)}.d-item.on{background:var(--navy-soft);color:var(--navy);font-weight:600}
+.d-badge{font-size:11px;font-weight:700;background:var(--ground);color:var(--muted-2);border-radius:999px;padding:2px 8px}.d-badge.dark{background:var(--navy);color:#fff}
+.d-veh{margin-top:14px;background:var(--ground);border-radius:16px;padding:12px 6px 6px}.d-inner{background:#fff;border-radius:12px;padding:4px;display:flex;flex-direction:column;gap:2px}
+.avatar{width:52px;height:52px;border-radius:26px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;flex:none}
+.bubble{align-self:flex-start;max-width:82%;background:var(--ground);border-radius:18px 18px 18px 4px;padding:12px 14px;font-size:15px;line-height:1.45}
+.msg-link{display:inline;border:0;background:none;padding:0;font:600 15px Inter,sans-serif;color:var(--navy);text-decoration:underline;text-align:left;word-break:break-all;cursor:pointer}
+.hint{align-self:flex-start;margin-top:6px;padding:8px 12px;background:var(--navy-soft);border-radius:10px;font-size:12px;color:var(--navy)}
+.veh-card{display:block;width:100%;text-align:left;border-radius:20px;padding:20px;border:0;color:var(--ink)}
+.kv{display:flex;justify-content:space-between;gap:10px}.kv>span:first-child{color:var(--muted-2)}
+.fchip{height:34px;padding:0 14px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid var(--line-2);background:#fff;font-size:12px;font-weight:500;flex:none;white-space:nowrap}
+.fchip.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+.grp{border:1px solid var(--line);border-radius:18px;overflow:hidden}.grp-h{display:flex;justify-content:space-between;align-items:center;padding:14px;background:var(--ground)}
+.w-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-top:1px solid var(--line);background:#fff;text-align:left;color:var(--ink)}
+.grp-cta{display:block;width:100%;height:48px;border:0;border-top:1px solid var(--line);background:#fff;font:600 14px Inter,sans-serif;color:var(--navy)}
+.appt{display:flex;gap:14px;align-items:center;width:100%;padding:14px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink)}
+.date{width:52px;flex:none;text-align:center;background:var(--navy-soft);border-radius:12px;padding:8px 0}.date div{font-size:10px;font-weight:600;color:#33415F}.date b{font-size:20px;color:var(--navy)}
+.decl-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:calc(100% + 16px);margin:6px -8px 2px;padding:10px 8px;border-radius:10px;background:var(--amb-bg);border:0;color:var(--ink)}
+.h-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.decl-banner{margin:14px 16px 0;display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--amb-bg);border:0;width:calc(100% - 32px);color:var(--ink)}
+.decl-banner .ic{width:36px;height:36px;flex:none;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--amb)}
+.mini{flex:1;background:#fff;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.mini span{font-size:11px;color:var(--muted)}.mini b{font-size:14px}
+.okdot{width:48px;height:48px;border-radius:24px;background:var(--navy);display:flex;align-items:center;justify-content:center}
+.slot-d{height:60px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center}.slot-d span{font-size:11px;opacity:.8}.slot-d b{font-size:18px}
+.slot-t{height:44px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:12px;font-weight:500}
+.slot-d.on,.slot-t.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.photo{position:relative;border-radius:14px;overflow:hidden;background:#2E3239}.photo img{display:block;width:100%;height:100%;object-fit:cover}
+.photo .hl-svg{position:absolute;inset:0;width:100%;height:100%;animation:fade .25s ease}
+.ai-tag{position:absolute;left:8px;top:8px;display:inline-flex;align-items:center;gap:6px;background:rgba(20,23,31,.72);color:#fff;font-size:10px;font-weight:600;padding:4px 8px;border-radius:6px}.ai-tag span{background:#fff;color:var(--navy);padding:1px 4px;border-radius:3px}
+.hl-switch{display:flex;align-items:center;gap:8px;height:40px;padding:0 4px 0 12px;border:0;border-radius:999px;background:#fff;font:600 12px Inter,sans-serif;color:var(--navy);flex:none}
+.track{width:44px;height:26px;border-radius:13px;padding:3px;box-sizing:border-box;display:flex;background:var(--line-2);justify-content:flex-start;transition:background-color .2s;flex:none}
+.track.on{background:var(--navy);justify-content:flex-end}.track span{width:20px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.leg{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:10px 12px;font-size:13px}
+.cmp{margin-top:14px;background:#fff;border-radius:14px;padding:12px 14px}.cmp-grid{display:grid;grid-template-columns:52px minmax(0,1fr) 64px;align-items:center;gap:8px;margin-top:10px;font-size:12px}.cmp-grid>span:not(.bar){color:var(--muted-2)}.cmp-grid b{text-align:right}
+.bar{height:8px;border-radius:4px;background:var(--line);display:block}.bar span{display:block;height:8px;border-radius:4px}
+.plan-chip{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line-2);background:#fff;font-size:12px;font-weight:500;text-align:left}
+.plan-chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pop-in{animation:popIn .25s ease}@keyframes popIn{from{opacity:0;transform:translateY(8px)}}
+.q-btn{background:#fff;border:0;border-radius:10px;padding:12px 14px;font-size:13px;text-align:left;min-height:44px}
+.b-me{align-self:flex-end;max-width:80%;background:var(--navy);color:#fff;border-radius:18px 18px 4px 18px;padding:12px 14px;font-size:14px;line-height:1.45}
+.b-ai{align-self:flex-start;max-width:88%;background:var(--ground);border-radius:18px 18px 18px 4px;padding:14px}
+.b-safety{align-self:flex-start;max-width:88%;border:1px solid var(--line);border-radius:18px 18px 18px 4px;padding:14px}
+.b-adv{align-self:flex-start;max-width:88%;background:var(--navy-soft);border-radius:18px 18px 18px 4px;padding:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ready{margin-top:4px;display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:12px 14px;color:var(--navy)}
+.sel-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);text-align:left;color:var(--ink)}
+.sel-row.on{background:var(--navy-soft);border:1.5px solid var(--navy)}
+.box{width:22px;height:22px;flex:none;border-radius:6px;display:flex;align-items:center;justify-content:center;background:#fff;border:1.5px solid #9AA0AA;box-sizing:border-box}
+.sel-row.on .box,.box.on{background:var(--navy);border-color:var(--navy)}.box.sm{width:20px;height:20px;border-radius:5px}
+.cnt{border-radius:14px;padding:14px 12px;display:flex;flex-direction:column}.cnt b{font-size:22px}.cnt span{font-size:12px;font-weight:600;margin-top:2px}
+.ov-row{display:flex;gap:14px;align-items:center;padding:14px;background:var(--ground);border:0;border-radius:16px;width:100%;color:var(--ink)}
+.ov-row .code{width:56px;height:56px;flex:none;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--navy)}
+.pref-row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;min-height:60px;background:none;border:0;text-align:left;color:var(--ink)}
+.code{height:54px;border:1px solid var(--line-2);border-radius:12px;text-align:center;font:600 22px Inter,sans-serif;width:100%}
+.label{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;padding:0 8px 10px}
+button{transition:transform .12s ease,background-color .15s ease}button:active{transform:scale(.97)}
+.jump{max-height:52vh;overflow-y:auto}
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="side" aria-label="Prototype controls">
+    <div><div class="sub">Tool 1 · Owner website</div><h1 style="margin-top:6px">Service Explainer</h1></div>
+    <p>Clickable prototype of the owner website for Chevyland. Scroll inside the phone, tap through the flow, or jump to any screen. All data is sample data.</p>
+    <nav class="jump" id="jump"></nav>
+    <button class="reset" data-a="reset">Restart prototype</button>
+  </aside>
+  <div class="phone-wrap" id="pw"><div class="phone"><div class="screen" id="screen">
+    <div class="island" aria-hidden="true"></div>
+    <div class="sbar" aria-hidden="true"><span>9:41</span><span class="r">
+      <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#14171F"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#14171F"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#14171F"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#14171F"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.4-2.6a3.4 3.4 0 00-4.8 0z" fill="#14171F"/><path d="M3.6 6.9a6.3 6.3 0 018.8 0l1.4-1.5a8.3 8.3 0 00-11.6 0z" fill="#14171F"/><path d="M.8 3.9a10.3 10.3 0 0114.4 0L16 3a11.6 11.6 0 00-16 0z" fill="#14171F"/></svg>
+      <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="#14171F" opacity=".4"/><rect x="2" y="2" width="18" height="9" rx="2" fill="#14171F"/><path d="M25 4.5v4a2 2 0 000-4z" fill="#14171F" opacity=".4"/></svg>
+    </span></div>
+    <div id="views"></div>
+    <div class="homebar" aria-hidden="true"></div>
+  </div></div></div>
+</div>
+<script>
+(function(){
+"use strict";
+var TIRE_SVG="<svg class=\"hl-svg\" viewBox=\"0 0 708 794\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"AI highlights: rear tire center tread worn to 4/32 inch; outer shoulder and sidewall checked OK\" style=\"position: absolute; inset: 0; width: 100%; height: 100%\">\n          <path d=\"M0 95 L60 92 L95 110 L210 130 L235 140 L250 794 L0 794 Z\" fill=\"#4F8DF5\" fill-opacity=\"0.32\" stroke=\"#9CC2FF\" stroke-width=\"3\" stroke-linejoin=\"round\"></path>\n          <path d=\"M548 205 L615 212 L640 260 L640 794 L585 794 L565 330 Z\" fill=\"#8B6CF0\" fill-opacity=\"0.38\" stroke=\"#C7B8FF\" stroke-width=\"3\" stroke-linejoin=\"round\"></path>\n          <path d=\"M240 135 L400 160 L530 195 L560 330 L575 794 L255 794 L245 450 Z\" fill=\"#F5A524\" fill-opacity=\"0.5\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linejoin=\"round\"></path>\n          <rect x=\"262\" y=\"250\" width=\"290\" height=\"330\" rx=\"10\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-dasharray=\"10 7\"></rect>\n          <path d=\"M407 580 L407 668\" stroke=\"#FFFFFF\" stroke-width=\"3\"></path>\n          <rect x=\"157\" y=\"668\" width=\"500\" height=\"78\" rx=\"16\" fill=\"#C97A00\"></rect>\n          <text x=\"407\" y=\"720\" text-anchor=\"middle\" font-family=\"Inter, sans-serif\" font-size=\"36\" font-weight=\"700\" fill=\"#FFFFFF\">Tread: 4/32 in \u00b7 Plan soon</text>\n        </svg>";
+var BRAKE_SVG="<svg class=\"hl-svg\" viewBox=\"0 0 678 872\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"AI highlights: pad material worn to 2 millimeters; brake disc, hub and caliper bracket checked OK\" style=\"position: absolute; inset: 0; width: 100%; height: 100%\">\n          <ellipse cx=\"294\" cy=\"416\" rx=\"298\" ry=\"288\" fill=\"#29B3A7\" fill-opacity=\"0.26\" stroke=\"#8BE3DA\" stroke-width=\"3\"></ellipse>\n          <ellipse cx=\"238\" cy=\"492\" rx=\"148\" ry=\"158\" fill=\"#38BDF8\" fill-opacity=\"0.32\" stroke=\"#A5E3FF\" stroke-width=\"3\"></ellipse>\n          <path d=\"M395 175 L490 125 L520 140 L515 180 L440 230 L380 270 L335 320 L310 400 L320 480 L360 560 L420 620 L470 650 L510 690 L480 708 L400 692 L330 640 L285 560 L258 470 L258 380 L280 300 L330 235 Z\" fill=\"#8B6CF0\" fill-opacity=\"0.42\" stroke=\"#C7B8FF\" stroke-width=\"3\" stroke-linejoin=\"round\"></path>\n          <path d=\"M322 340 L390 312 L440 300 L480 330 L520 390 L540 470 L550 560 L540 630 L500 660 L470 650 L420 620 L370 560 L340 480 L326 400 Z\" fill=\"#4F8DF5\" fill-opacity=\"0.38\" stroke=\"#9CC2FF\" stroke-width=\"3\" stroke-linejoin=\"round\"></path>\n          <path d=\"M480 265 L540 300 L575 380 L590 470 L585 560 L560 620 L545 615 L565 555 L570 470 L555 385 L520 310 L470 285 Z\" fill=\"#E0115F\" fill-opacity=\"0.85\" stroke=\"#FFFFFF\" stroke-width=\"2.5\" stroke-linejoin=\"round\"></path>\n          <rect x=\"458\" y=\"250\" width=\"148\" height=\"390\" rx=\"10\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-dasharray=\"8 6\"></rect>\n          <path d=\"M532 640 L470 748\" stroke=\"#FFFFFF\" stroke-width=\"3\"></path>\n          <rect x=\"140\" y=\"748\" width=\"460\" height=\"76\" rx=\"16\" fill=\"#E0115F\"></rect>\n          <text x=\"370\" y=\"798\" text-anchor=\"middle\" font-family=\"Inter, sans-serif\" font-size=\"36\" font-weight=\"700\" fill=\"#FFFFFF\">Pad: 2 mm \u00b7 Fix now</text>\n        </svg>";
+var $views=document.getElementById('views'), $screen=document.getElementById('screen');
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function money(n){return '$'+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function money0(n){return '$'+Math.round(n).toLocaleString('en-US');}
+var TODAY=new Date(2026,10,10);
+function fmtDate(d){return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function svg(p,w){return '<svg width="'+(w||20)+'" height="'+(w||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';}
+var I={
+  back:svg('<path d="M15 5l-7 7 7 7"/>',20), chev:svg('<path d="M9 6l6 6-6 6"/>',16), down:svg('<path d="M6 9l6 6 6-6"/>',12),
+  check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+  send:svg('<path d="M5 12h14M13 6l6 6-6 6"/>',18), menu:svg('<path d="M4 7h16M4 12h16M4 17h10"/>',20), x:svg('<path d="M6 6l12 12M18 6L6 18"/>',18),
+  car:svg('<path d="M5 16l1.5-5h11L19 16M4 16h16v3H4zM7 19v1.5M17 19v1.5"/>'), list:svg('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
+  cal:svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'), clock:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  chat:svg('<path d="M4 5h16v11H9l-5 4z"/>'), user:svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
+  hist:svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>'), out:svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',18),
+  phone:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2A4E" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>',
+  mail:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2A4E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>'
+};
+var LINK='northgatemotors.com/chevyland/48213';
+
+/* ---------- data ---------- */
+var ITEMS=[
+ {id:'brk',code:'BRK',name:'Front brake pads',cat:'Brakes',u:'red',m:60,lines:[['Pads, both front wheels',164],['Labor, 1.0 hr',125]],
+  finding:'2 mm · safe minimum 3 mm',findingLong:'front pads at 2 mm; the safe minimum is 3 mm',note:'LF/RF pads 2mm. Rotors in spec.',tech:'Marcus T.',
+  explain:'Brake pads press on the brake discs to slow your car. Your technician measured your front pads at 2 mm. New pads are about 10 mm, and 3 mm is the safe minimum, so they need replacing now.',
+  measure:{label:'Pad thickness',val:2,min:3,max:10,unit:' mm',newLbl:'New ≈ 10 mm',minLbl:'safe minimum'},
+  fails:'Stopping takes longer, and metal grinding on the discs can damage them, which costs more to fix.',
+  photo:true,img:'brake.jpg',ar:'678/872',legend:[['#E0115F','Pad material','worn to 2 mm (min 3 mm)','Fix now','#B42318'],['#4F8DF5','Pad backing plate','in good shape','OK','#1E6B3F'],['#29B3A7','Brake disc','smooth, within spec','OK','#1E6B3F'],['#8B6CF0','Caliper bracket','surface rust only','OK','#1E6B3F'],['#38BDF8','Wheel hub','studs and hub fine','OK','#1E6B3F']],
+  cmp:['Compared with a new pad','Yours','2 mm',20,'New','10 mm','newpad.jpg','New pad · 10 mm'],
+  duration:'about 1 hour',qs:['Why do both sides need new pads?','How long does the repair take?','Do I need new discs too?'],
+  plans:{trip:['If you plan a road trip (~1,200 mi)','Fix before you go','A long trip adds wear and long downhill stretches heat the brakes. At 2 mm, your pads have no room left for that.','Book before your trip · about 1 hour'],
+   commute:['If you commute daily (~40 mi a day)','Fix this week','Stop-and-go driving wears pads fastest. At 2 mm, you could reach metal on metal within a few hundred miles.','Book this week · about 1 hour'],
+   load:['If you tow or carry heavy loads','Fix before your next heavy load','Extra weight makes the brakes work harder and wear faster. Worn pads also take longer to stop a heavier car.','Book before your next heavy load'],
+   winter:['If you drive in snow or rain','Fix before the weather turns','Wet and icy roads already make stopping longer. Thin pads make it longer still.','Book before winter driving']}},
+ {id:'tir',code:'TIR',name:'Rear tires (pair)',cat:'Tires',u:'yel',m:45,lines:[['2 all-season tires',332],['Mount, balance and disposal',80]],promo:{text:'$50 off a pair of tires',ends:'Nov 30',amount:50},
+  finding:'About 5 weeks left',findingLong:'rear tread at 4/32 in; replacement point is 2/32 in',note:'RR/LR tread 4/32. Even wear.',tech:'Marcus T.',
+  explain:'Tread is what grips the road, especially in rain. Your rear tires measure 4/32 inch, and they must be replaced at 2/32 inch. At your usual driving, that is about 5 weeks away.',
+  measure:{label:'Tread depth',val:4,min:2,max:10,unit:'/32 in',newLbl:'New ≈ 10/32 in',minLbl:'replace at'},
+  fails:'Worn tread takes longer to stop on wet roads and is more likely to hydroplane.',weeks:5,
+  photo:true,img:'rear.jpg',ar:'708/794',cmpImg:'front.jpg',cmpTitle:'Your front tire, for comparison',cmpText:'Deeper grooves at 7/32 in. Your rear tires are at 4/32 in; new tires start around 10/32 in.',legend:[['#F5A524','Center tread','worn to 4/32 in, about 5 weeks left','Plan soon','#8A5300'],['#4F8DF5','Outer shoulder','some tread left','OK','#1E6B3F'],['#8B6CF0','Sidewall','no cracks or bulges','OK','#1E6B3F']],
+  cmp:['Compared with a new tire','Yours','4/32 in',40,'New','10/32 in'],
+  duration:'about 45 minutes',qs:['What happens if I wait two months?','Is it safe for my December trip?','Why only the rear pair?'],
+  plans:{trip:['If you plan a road trip (~1,200 mi)','Do it before you go','1,200 miles uses about a month of your remaining tread. Doing it before the trip means full grip on the highway.','Best by Dec 14 · about 45 min'],
+   commute:['If you commute daily (~40 mi a day)','About 5 weeks left','At your usual driving you reach the replacement point around mid-December. A reminder a week before keeps you on track.','Plan by Dec 14'],
+   load:['If you tow or carry heavy loads','Do it sooner','Heavy loads wear rear tires faster and need more grip to stop.','Plan within 2–3 weeks'],
+   winter:['If you drive in snow or rain','Do it before winter','Shallow tread is most risky on wet and snowy roads. New tires give much better grip.','Plan before the first snow']}}
+];
+var OK_ITEMS=['Battery','Coolant','Cabin air filter','Headlights and taillights','Brake lights','Wiper blades','Windshield','Engine oil level','Transmission fluid','Brake fluid','Power steering fluid','Serpentine belt','Hoses','Front tires (7/32 in)','Spare tire pressure','Suspension','Exhaust','Horn','Seat belts','Air conditioning','Steering'];
+function item(id){for(var i=0;i<ITEMS.length;i++)if(ITEMS[i].id===id)return ITEMS[i];}
+function price(it){return it.lines.reduce(function(a,l){return a+l[1];},0);}
+function uLabel(u){return u==='red'?'Fix now':'Plan soon';}
+function uPill(u){return '<span class="pill '+(u==='red'?'p-red':'p-yel')+'">'+uLabel(u)+'</span>';}
+var REASONS=[['cost','Too expensive'],['time','No time right now'],['doubt',"Not sure it's needed"],['else','Getting it done elsewhere'],['other','Other']];
+function reasonLabel(k){for(var i=0;i<REASONS.length;i++)if(REASONS[i][0]===k)return REASONS[i][1];}
+var WHY_NEXT={cost:'We\'ll send a budget plan and any promotion for this item.',time:'We\'ll remind you a week before it\'s due.',doubt:'We\'ll share the photos again, and your advisor can explain.',else:'Thanks. We won\'t send more messages about it.',other:'Your advisor will follow up.'};
+var DAYS=[['Wed',11],['Thu',12],['Fri',13],['Sat',14]], TIMES=['8:00 AM','9:30 AM','11:00 AM','1:30 PM'], TAKEN='Fri 13 · 9:30 AM';
+var VEH={eq:{name:'2021 Chevrolet Equinox',short:'2021 Equinox',color:'Silver · VIN ending 4471'},mb:{name:'2018 Chevrolet Malibu',short:'2018 Malibu',color:'Blue · VIN ending 9023'}};
+
+/* ---------- state ---------- */
+var S;
+function fresh(){S={why:{},whyAll:null,whyMode:'all',signedIn:false,codeSent:false,codeErr:'',help:false,sel:{brk:true},day:'Thu',time:'9:30 AM',slotErr:'',confirming:false,status:{},booking:null,decline:{},
+  hl:true,plan:{brk:'trip',tir:null},findingOpen:{},chatItem:'tir',chat:{brk:[],tir:[]},typing:false,
+  prefs:{recs:true,status:true,reminders:true,promos:false},okOpen:false,vehicle:'eq',dDone:null,dDay:'Thu',dTime:'9:30 AM',histFilter:'all'};}
+fresh();
+
+/* ---------- router ---------- */
+var stack=[{n:'text'}];
+function cur(){return stack[stack.length-1];}
+function mount(anim){
+  var c=cur(),old=$views.lastElementChild,el=document.createElement('div');
+  el.className='view'+(anim==='push'?' v-in-r':anim==='back'?' v-in-l':anim?' v-fade':'');
+  el.innerHTML=SCREENS[c.n](c.p);
+  if(anim==='back'&&old)$views.insertBefore(el,old);else $views.appendChild(el);
+  if(old){
+    if(anim==='push'){old.classList.add('v-out-l');setTimeout(function(){old.remove();},330);}
+    else if(anim==='back'){old.classList.add('v-out-r');setTimeout(function(){old.remove();},330);}
+    else old.remove();
+  }
+  afterMount(el);syncJump();
+}
+function refresh(keep){
+  var v=$views.lastElementChild;if(!v)return mount();
+  var sc=v.querySelector('.scroll'),top=sc?sc.scrollTop:0;
+  v.innerHTML=SCREENS[cur().n](cur().p);
+  var sc2=v.querySelector('.scroll');if(sc2&&keep!==false)sc2.scrollTop=top;
+  afterMount(v);
+}
+function go(n,p){stack.push({n:n,p:p});mount('push');}
+function back(){if(stack.length>1){stack.pop();mount('back');}}
+function root(n,p,anim){stack=[{n:n,p:p}];mount(anim||'fade');}
+function scrollBottom(){var v=$views.lastElementChild,sc=v&&v.querySelector('.scroll');if(sc)sc.scrollTop=sc.scrollHeight;}
+function toast(msg){var t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=msg;$screen.appendChild(t);setTimeout(function(){t.style.transition='opacity .3s';t.style.opacity='0';setTimeout(function(){t.remove();},300);},2600);}
+function sheet(html){closeSheet();var bg=document.createElement('div');bg.className='sheet-bg';bg.id='sheet';bg.setAttribute('data-a','closeSheet');bg.innerHTML='<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>'+html+'</div>';$screen.appendChild(bg);}
+function closeSheet(){var s=document.getElementById('sheet');if(s)s.remove();closeDrawer(true);}
+
+/* ---------- drawer (side menu) ---------- */
+function drawerItem(n,icon,label,badge,on){
+  return '<button class="d-item'+(on?' on':'')+'" data-a="menuGo" data-v="'+n+'"><span style="display:flex;align-items:center;gap:12px">'+icon+label+'</span>'+(badge?'<span class="d-badge'+(badge[1]?' dark':'')+'">'+badge[0]+'</span>':'')+'</button>';
+}
+function openDrawer(){
+  closeDrawer(true);
+  var c=cur().n,v=VEH[S.vehicle],openCount=S.vehicle==='eq'?ITEMS.filter(function(i){return !S.status[i.id];}).length:0;
+  var d=document.createElement('div');d.id='drawer';d.className='drawer-bg';d.setAttribute('data-a','closeDrawerBg');
+  if(!S.signedIn){
+    d.innerHTML='<nav class="drawer" aria-label="Main menu"><div style="display:flex;align-items:center;justify-content:space-between;padding:0 8px"><div><div class="brand">Northgate Service</div><div class="dots"><i></i><i></i><i></i></div></div><button class="icon-btn" data-a="closeDrawer" aria-label="Close menu">'+I.x+'</button></div>'+
+      '<div style="margin-top:20px;background:var(--ground);border-radius:16px;padding:16px"><div style="font-size:14px;font-weight:600">You\'re not signed in</div><div style="font-size:13px;line-height:1.5;color:var(--muted-2);margin-top:4px">Activate your account to see your vehicles, recommended work and appointments.</div><button class="btn" data-a="closeDrawer" style="margin-top:12px;height:44px;font-size:14px">Activate my account</button></div>'+
+      '<div style="margin-top:16px">'+['How it works','Find the dealership','Privacy &amp; security'].map(function(l,i){return '<button class="d-item" data-a="toastMsg" data-v="Opens an info page in the real site">'+'<span style="display:flex;align-items:center;gap:12px">'+[svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>'),svg('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'),svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')][i]+l+'</span></button>';}).join('')+'</div></nav>';
+    $screen.appendChild(d);return;
+  }
+  d.innerHTML='<nav class="drawer" aria-label="Main menu">'+
+    '<div style="display:flex;align-items:center;justify-content:space-between;padding:0 8px"><div><div class="brand">Northgate Service</div><div class="dots"><i></i><i></i><i></i></div></div><button class="icon-btn" data-a="closeDrawer" aria-label="Close menu">'+I.x+'</button></div>'+
+    '<div class="d-label">ALL VEHICLES</div>'+
+    drawerItem('vehicles',I.car,'My vehicles',['2'],c==='vehicles')+drawerItem('allwork',I.list,'All recommended work',[String(openCount+1)],c==='allwork')+drawerItem('allappts',I.cal,'All appointments',['2'],c==='allappts')+drawerItem('history',I.hist,'Service history',null,c==='history')+
+    '<div class="d-veh"><div style="display:flex;justify-content:space-between;align-items:center;padding:0 8px 8px"><div><div style="font-size:11px;color:var(--muted)">Selected vehicle</div><div style="font-size:14px;font-weight:600;margin-top:2px">'+v.name+'</div></div><button class="link-btn" data-a="menuGo" data-v="vehicles">Switch</button></div>'+
+    '<div class="d-inner">'+drawerItem('status',I.clock,'Repair status',null,c==='status')+drawerItem('overview',I.list,'Recommended work',openCount?[String(openCount),1]:null,c==='overview')+drawerItem('ask',I.chat,'Ask anything',null,c==='ask')+drawerItem('checkout',I.cal,'Appointments',null,c==='checkout')+'</div></div>'+
+    '<div style="margin-top:10px">'+drawerItem('profile',I.user,'Profile &amp; settings',null,c==='profile')+'</div>'+
+
+  '</nav>';
+  $screen.appendChild(d);
+}
+function closeDrawer(instant){
+  var d=document.getElementById('drawer');if(!d)return;
+  if(instant){d.remove();return;}
+  d.classList.add('out');setTimeout(function(){d.remove();},220);
+}
+
+/* ---------- shared pieces ---------- */
+function menuHdr(right){return '<header class="hdr"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn" data-a="openDrawer" aria-label="Open menu">'+I.menu+'</button><div><div class="brand">Northgate Service</div><div class="dots"><i></i><i></i><i></i></div></div></div>'+(right||'')+'</header>';}
+function vehChip(){return '<button class="chip" data-a="go" data-v="vehicles" aria-label="Switch vehicle">'+VEH[S.vehicle].short+' '+I.down+'</button>';}
+function backHdr(label,right,act){return '<header class="hdr" style="padding-left:16px"><button class="back" data-a="'+(act||'back')+'">'+I.back+esc(label||'Back')+'</button>'+(right||'')+'</header>';}
+function view(body,bottom){return '<div class="scroll">'+body+'</div>'+(bottom?'<div class="bottom">'+bottom+'</div>':'');}
+function statusChip(id){var st=S.status[id];if(!st)return '';return '<span class="pill '+(st.s==='declined'?'p-gry':'p-nav')+'" style="margin-left:6px">'+esc(st.label)+'</span>';}
+function legendRow(l){return '<div class="leg"><span style="width:12px;height:12px;border-radius:3px;background:'+l[0]+';flex:none"></span><span style="flex:1"><b>'+l[1]+'</b> '+l[2]+'</span><span style="font-size:11px;font-weight:600;color:'+l[4]+'">'+l[3]+'</span></div>';}
+function sw(on,act,label){return '<button class="hl-switch" role="switch" aria-checked="'+on+'" data-a="'+act+'">'+label+'<span class="track'+(on?' on':'')+'"><span></span></span></button>';}
+function cmpBar(c,red){return '<div class="cmp"><div style="font-size:13px;font-weight:600">'+c[0]+'</div>'+(c[6]?'<div style="position:relative;margin-top:10px;border-radius:10px;overflow:hidden;height:150px;background:#2E3239"><img src="'+c[6]+'" alt="A new brake pad on a brake disc, for comparison" style="display:block;width:100%;height:100%;object-fit:cover;object-position:80% 40%"><span style="position:absolute;left:8px;bottom:8px;background:#1E6B3F;color:#fff;font-size:11px;font-weight:600;padding:4px 8px;border-radius:6px">'+c[7]+'</span></div>':'')+'<div class="cmp-grid"><span>'+c[1]+'</span><span class="bar"><span style="width:'+c[3]+'%;background:'+(red?'#E0115F':'#F5A524')+'"></span></span><b>'+c[2]+'</b><span>'+c[4]+'</span><span class="bar"><span style="width:100%;background:#1E6B3F"></span></span><b>'+c[5]+'</b></div></div>';}
+function tireArt(mine){
+  var d=mine?5:16,g='';for(var i=0;i<4;i++)g+='<rect x="'+(34+i*20)+'" y="40" width="8" height="'+d+'" rx="2" fill="#F2F3F5"/>';
+  return '<svg width="100%" height="120" viewBox="0 0 140 128" aria-hidden="true"><rect x="22" y="34" width="96" height="60" rx="10" fill="#3A3F4A"/>'+g+'<rect x="34" y="62" width="72" height="3" fill="#2A2D35"/><rect x="34" y="74" width="72" height="3" fill="#2A2D35"/>'+(mine&&S.hl?'<rect x="26" y="36" width="88" height="'+(d+10)+'" rx="4" fill="#F5A524" fill-opacity=".45" stroke="#FFE1A6" stroke-width="1.5"/>':'')+'</svg>';
+}
+
+/* ---------- screens ---------- */
+var SCREENS={};
+
+SCREENS.text=function(){
+  return '<div class="scroll" style="background:#fff">'+
+    '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 24px 14px;border-bottom:1px solid var(--line);background:#F7F8FA"><div class="avatar">NM</div><div style="font-size:13px;font-weight:600">Northgate Motors</div><div class="sub">Text message · Today 2:12 PM</div></div>'+
+    '<div style="padding:20px 16px;display:flex;flex-direction:column;gap:8px">'+
+      '<div class="bubble">Hi Alex, your 2021 Chevrolet Equinox is checked in. We\'ll text you when the inspection is done.</div>'+
+      '<div class="sub" style="align-self:center;margin:10px 0 4px">Today 2:12 PM</div>'+
+      '<div class="bubble" style="display:flex;flex-direction:column;gap:10px"><span>Your Equinox inspection is done. Your technician recommends 2 items, 1 of them a safety item.</span><span>See each item explained with photos and ask questions by clicking <button class="msg-link" data-a="openLink">'+LINK+'</button>, or clicking <span style="color:var(--navy);text-decoration:underline">xtime.link/r/48213</span>.</span><span style="font-size:12px;color:var(--muted)">Reply STOP to opt out.</span></div>'+
+      '<div class="hint">Tap the first link to open the site</div>'+
+    '</div></div><div class="bottom" style="padding:10px 16px 28px;display:flex"><input class="inp" placeholder="Text message" aria-label="Message" style="height:40px;border-radius:20px"></div>';
+};
+SCREENS.email=function(){
+  return view('<div style="padding:16px 20px;border-bottom:1px solid var(--line)"><div style="font-size:20px;font-weight:600;line-height:1.25">Your Equinox inspection results are ready</div><div style="display:flex;align-items:center;gap:10px;margin-top:14px"><div class="avatar" style="width:36px;height:36px;font-size:13px">NM</div><div><div style="font-size:14px;font-weight:600">Northgate Motors Service</div><div class="sub">to me · Today 2:12 PM</div></div></div></div>'+
+    '<div style="padding:22px 20px;display:flex;flex-direction:column;gap:16px;font-size:15px;line-height:1.55"><p style="margin:0">Hi Alex,</p><p style="margin:0">Your Equinox inspection is done. Your technician recommends 2 items, 1 of them a safety item.</p><p style="margin:0">See each item explained with photos and ask questions by clicking <button class="msg-link" data-a="openLink">'+LINK+'</button>, or clicking <span style="color:var(--navy);text-decoration:underline">xtime.link/r/48213</span>.</p><p style="margin:0">Northgate Motors Service</p><p style="margin:0;font-size:12px;color:var(--muted)">Unsubscribe from service emails</p></div>');
+};
+
+SCREENS.activate=function(mode){
+  var email=mode==='email',code;
+  if(S.codeSent){
+    code='<div style="display:flex;flex-direction:column;gap:12px"><label for="c0" style="font-size:13px;color:var(--muted-2)">Enter the 6-digit code we '+(email?'emailed':'texted')+' you</label>'+
+      '<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">'+[0,1,2,3,4,5].map(function(i){return '<input id="c'+i+'" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="Digit '+(i+1)+'">';}).join('')+'</div>'+
+      (S.codeErr?'<div class="err" role="alert">'+esc(S.codeErr)+'</div>':'')+
+      '<div class="sub">'+(email?'Check your inbox and spam folder. ':'')+'Code expires in 10 minutes · <button class="link-btn" data-a="resend" style="font-size:12px">Send a new code</button></div>'+
+      '<div class="sub">Prototype: type any 6 digits (000000 shows the error).</div><button class="btn" data-a="activate">Activate</button></div>';
+  } else code='<button class="btn" data-a="sendCode">Send code</button>';
+  return view(menuHdr('<span class="sub">Eng</span>')+
+    '<div class="panel" style="margin:12px 16px 0;padding:20px 20px 24px;display:flex;flex-direction:column;gap:14px"><div style="background:#fff;border-radius:14px;padding:12px 16px;display:flex;justify-content:center"><img src="logo.png" alt="Chevyland, We Care About You. Number 1 Chevy dealer in North Louisiana" style="width:100%;max-width:280px;height:auto;display:block"></div>'+
+    '<p style="margin:0;font-size:14px;line-height:1.5;color:var(--muted-2);text-align:center">See what your technician found, ask questions and decide at your own pace. No app to download.</p></div>'+
+    '<div style="padding:24px 24px 0;display:flex;flex-direction:column;gap:16px"><div style="font-size:13px;font-weight:600">Activate your account</div>'+
+      '<div class="card" style="display:flex;align-items:center;justify-content:space-between;padding:16px;border-radius:14px"><div><div class="sub">'+(email?'Email':'Phone')+' on file with the dealership</div><div style="font-size:17px;font-weight:600;margin-top:4px">'+(email?'a•••@email.com':'•••• 4054')+'</div></div>'+(email?I.mail:I.phone)+'</div>'+code+
+      '<button class="row-link" data-a="switchMode" style="min-height:40px;font-size:13px">'+(email?'Send the code by text instead':'Send the code to my email instead')+'</button>'+
+      '<button class="link-btn" data-a="help" style="text-align:left;min-height:40px;font-weight:500;text-decoration:underline">I don\'t have this '+(email?'email':'number')+'</button>'+
+      (S.help?'<div style="background:var(--navy-soft);border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.5;color:var(--navy)">Ask your service advisor to update your phone or email, or call Northgate Motors at (555) 010-2290. For your security, there\'s no other way to activate.</div>':'')+
+      '<div style="font-size:11px;line-height:1.5;color:var(--muted);margin-top:4px">Your repair details stay hidden until the code is entered. Reply STOP to any text to opt out.</div></div>');
+};
+
+SCREENS.vehicles=function(){
+  var open=ITEMS.filter(function(i){return !S.status[i.id];});
+  var fix=open.filter(function(i){return i.u==='red';}).length,plan=open.length-fix;
+  return view(menuHdr()+
+    '<div class="pad"><div class="sub" style="font-size:13px">Hi Alex</div><h1 class="h1" style="margin-top:4px">My vehicles</h1><p class="lead">Vehicles serviced at Northgate Motors under your phone and email.</p></div>'+
+    '<div style="padding:20px 16px 0;display:flex;flex-direction:column;gap:12px">'+
+    '<button data-a="pickVehicle" data-v="eq" class="veh-card" style="background:var(--ground)"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><span class="pill" style="background:var(--navy);color:#fff">● In service now</span><div style="font-size:20px;font-weight:600;margin-top:12px">2021 Chevrolet Equinox</div><div class="sub" style="margin-top:2px">Silver · VIN ending 4471</div></div><span style="color:var(--navy)">'+I.chev+'</span></div>'+
+      '<div style="margin-top:16px;background:#fff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:13px"><div class="kv"><span>Stage</span><b style="color:var(--navy)">'+(S.booking?'Final quality check':'Waiting for your approval')+'</b></div><div class="kv"><span>Expected ready</span><b>Today, 4:30 PM</b></div><div class="kv"><span>Recommended work</span><b>'+(open.length?'<span style="color:var(--red)">'+fix+' Fix now</span> · <span style="color:var(--amb)">'+plan+' Plan soon</span>':'All answered')+'</b></div></div></button>'+
+    '<button data-a="pickVehicle" data-v="mb" class="veh-card" style="border:1px solid var(--line);background:#fff"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><span class="pill p-gry">Not in service</span><div style="font-size:20px;font-weight:600;margin-top:12px">2018 Chevrolet Malibu</div><div class="sub" style="margin-top:2px">Blue · VIN ending 9023</div></div><span style="color:var(--muted)">'+I.chev+'</span></div>'+
+      '<div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;font-size:13px"><div class="kv"><span>Last visit</span><span>Aug 14, 2026</span></div><div class="kv"><span>Planned</span><span>Brake fluid exchange · Jan</span></div></div></button>'+
+    '</div><div class="sub" style="padding:20px 24px 0;line-height:1.5">Don\'t see a vehicle? Ask your service advisor to add it to your account.</div>');
+};
+
+function workRow(it){return '<button data-a="item" data-v="'+it.id+'" class="w-row"><span style="flex:1;min-width:0"><span style="display:block">'+uPill(it.u)+statusChip(it.id)+'</span><span style="display:block;font-size:14px;font-weight:600;margin-top:6px">'+it.name+'</span><span class="sub" style="display:block;margin-top:2px">'+it.finding+'</span></span><b style="font-size:14px">'+money0(price(it))+'</b></button>';}
+SCREENS.allwork=function(){
+  var tot=ITEMS.reduce(function(a,i){return a+price(i);},0);
+  return view(menuHdr()+
+    '<div class="pad"><div class="sub" style="font-size:13px">All vehicles</div><h1 class="h1" style="margin-top:4px">All recommended work</h1><p class="lead">Open items for every car you service at Northgate Motors.</p></div>'+
+    '<div style="display:flex;gap:8px;padding:16px 16px 0"><span class="fchip on">All · 3</span><span class="fchip">Fix now · 1</span><span class="fchip">Plan soon · 2</span></div>'+
+    '<div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">'+
+      '<section class="grp"><div class="grp-h"><div><div style="font-size:15px;font-weight:600">2021 Chevrolet Equinox</div><div class="sub" style="margin-top:2px">In service now · 2 items</div></div><div style="text-align:right"><div class="sub" style="font-size:11px">Total</div><b>'+money0(tot)+'</b></div></div>'+ITEMS.map(workRow).join('')+'<button class="grp-cta" data-a="pickVehicle" data-v="eq" data-go="overview">Review &amp; approve for this car</button></section>'+
+      '<section class="grp"><div class="grp-h"><div><div style="font-size:15px;font-weight:600">2018 Chevrolet Malibu</div><div class="sub" style="margin-top:2px">Not in service · 1 item</div></div><div style="text-align:right"><div class="sub" style="font-size:11px">Total</div><b>$129</b></div></div><div class="w-row" style="cursor:default"><span style="flex:1"><span class="pill p-nav">Planned · Jan 14</span><span style="display:block;font-size:14px;font-weight:600;margin-top:6px">Brake fluid exchange</span><span class="sub" style="display:block;margin-top:2px">Fluid past 3-year interval</span></span><b style="font-size:14px">$129</b></div></section>'+
+    '</div>');
+};
+SCREENS.allappts=function(){
+  var appt=function(day,mon,title,car,sub,tag,act){return '<button class="appt" '+act+'><div class="date"><div>'+mon+'</div><b>'+day+'</b></div><div style="flex:1;min-width:0;text-align:left"><div style="font-size:14px;font-weight:600">'+title+'</div><div style="font-size:12px;color:var(--muted-2);margin-top:2px">'+car+'</div><div class="sub" style="margin-top:2px">'+sub+'</div></div>'+tag+'</button>';};
+  var extra=S.booking?appt(DAYS.filter(function(d){return d[0]===S.booking.day;})[0][1],'NOV','Approved work','2021 Chevrolet Equinox',S.booking.slot.split(' · ')[1]+' · '+S.booking.ref,'<span class="pill p-nav">Booked</span>','data-a="go" data-v="checkout"'):'';
+  if(S.dDone==='new')extra+=appt(DAYS.filter(function(d){return d[0]===S.dDay;})[0][1],'NOV','Cabin air filter','2021 Chevrolet Equinox',S.dTime+' · NG-48230-B','<span class="pill p-nav">Booked</span>','');
+  return view(menuHdr()+
+    '<div class="pad"><div class="sub" style="font-size:13px">All vehicles</div><h1 class="h1" style="margin-top:4px">All appointments</h1></div>'+
+    '<div style="padding:20px 16px 0;display:flex;flex-direction:column;gap:10px"><div class="label">UPCOMING</div>'+
+      appt('10','NOV','In service now','2021 Chevrolet Equinox','Checked in 9:05 AM · ready about 4:30 PM','<span class="pill" style="background:var(--navy);color:#fff">Today</span>','data-a="pickVehicle" data-v="eq" data-go="status"')+extra+
+      appt('14','JAN','Brake fluid exchange','2018 Chevrolet Malibu','9:30 AM · about 45 min','<span class="pill p-nav">Booked</span>','')+
+      '<button class="btn" data-a="pickVehicle" data-v="eq" data-go="checkout" style="margin-top:4px">Book an appointment</button></div>'+
+    '<div style="padding:20px 16px 0"><button class="appt" data-a="go" data-v="history" style="justify-content:space-between"><span style="text-align:left"><span style="display:block;font-size:14px;font-weight:600">Past visits</span><span class="sub" style="display:block;margin-top:2px">4 visits across both cars</span></span><span style="font-size:13px;font-weight:600;color:var(--navy)">Service history →</span></button></div>');
+};
+SCREENS.history=function(){
+  var it=function(name,state,price,decl){
+    if(decl)return '<button class="decl-row" data-a="go" data-v="declined"><span style="text-align:left"><span style="display:block;font-size:14px;font-weight:500">'+name+'</span><span style="display:block;font-size:11px;color:var(--amb);font-weight:600;margin-top:2px">Declined · tap to review</span></span><span style="display:flex;align-items:center;gap:8px;color:var(--amb)"><b style="font-size:13px;color:var(--ink)">'+price+'</b>'+I.chev+'</span></button>';
+    return '<div class="h-row"><span style="font-size:14px">'+name+'</span><span style="display:flex;align-items:center;gap:10px"><b style="font-size:13px">'+price+'</b><span class="pill p-grn">'+state+'</span></span></div>';
+  };
+  var visits=[['Aug 14, 2026','mb','RO 47102 · 58,240 mi','$89',[['Oil change + tire rotation','Done','$89'],['Wiper blades','','$48',1]]],
+    ['Mar 2, 2026','eq','RO 45518 · 38,900 mi','$139',[['Wheel alignment','Done','$139'],['Tire pressure sensors','Checked OK','—']]],
+    ['Jan 19, 2026','eq','RO 44877 · 36,120 mi','$69',[['Oil change','Done','$69'],['Cabin air filter','','$69',1]]],
+    ['Oct 3, 2025','mb','RO 43090 · 52,010 mi','$279',[['Front brake pads','Done','$279'],['Battery test','Checked OK','—']]]];
+  var f=S.histFilter;
+  var shown=visits.filter(function(v){return f==='all'||f===v[1]||(f==='decl'&&v[4].some(function(x){return x[3];}));});
+  var chip=function(k,l,extra){return '<button class="fchip'+(f===k?' on':'')+'" data-a="histFilter" data-v="'+k+'"'+(extra||'')+'>'+l+'</button>';};
+  return view(menuHdr()+
+    '<div class="pad"><div class="sub" style="font-size:13px">All vehicles</div><h1 class="h1" style="margin-top:4px">Service history</h1><p class="lead">Every past visit at Northgate Motors, with what was done and what you declined.</p></div>'+
+    '<div class="hscroll" style="padding:16px 16px 0">'+chip('all','All cars')+chip('eq','Equinox')+chip('mb','Malibu')+chip('decl','Declined · 2')+'</div>'+
+    '<button class="decl-banner" data-a="go" data-v="declined"><span class="ic">'+I.hist+'</span><span style="flex:1;text-align:left"><span style="display:block;font-size:14px;font-weight:600">2 declined items you can still book</span><span style="display:block;font-size:12px;color:#5C3800;margin-top:2px">Cabin air filter (Equinox) · Wiper blades (Malibu)</span></span><span style="color:var(--amb)">'+I.chev+'</span></button>'+
+    '<div style="padding:14px 16px 0;display:flex;flex-direction:column;gap:12px">'+shown.map(function(v){
+      return '<article class="card" style="border-radius:18px;padding:16px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="font-size:15px;font-weight:600">'+v[0]+'</div><div style="font-size:12px;color:var(--muted-2);margin-top:2px">'+VEH[v[1]].name+'</div><div class="sub" style="margin-top:2px">'+v[2]+'</div></div><div style="text-align:right"><div class="sub" style="font-size:11px">Paid</div><b>'+v[3]+'</b></div></div><div style="margin-top:10px">'+v[4].map(function(x){return it(x[0],x[1],x[2],x[3]);}).join('')+'</div><button class="row-link" style="font-size:13px;min-height:40px" data-a="toastMsg" data-v="Inspection report opens as a PDF in the real site">View inspection report <span>→</span></button></article>';
+    }).join('')+'</div>');
+};
+SCREENS.declined=function(){
+  var nums={Wed:'11',Thu:'12',Fri:'13',Sat:'14'},slot=S.dDay+', Nov '+nums[S.dDay]+' · '+S.dTime;
+  var book='';
+  if(!S.dDone){
+    book='<section class="panel" style="margin:22px 16px 0;padding:18px;border-radius:20px"><h2 style="margin:0;font-size:15px;font-weight:600">Want to take care of it?</h2><p class="lead">Your Equinox is at the dealership today, so you can add it to this visit, or pick a new time.</p>'+
+      '<button class="btn ghost" data-a="dToday" style="margin-top:14px;border-color:var(--navy)">Add to today\'s visit</button>'+
+      '<div class="label" style="padding:18px 0 8px">OR MAKE A NEW APPOINTMENT</div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">'+
+      ['Wed','Thu','Fri','Sat'].map(function(d){var on=S.dDay===d;return '<button data-a="dDay" data-v="'+d+'" class="slot-d'+(on?' on':'')+'"><span>'+d+'</span><b>'+nums[d]+'</b></button>';}).join('')+'</div>'+
+      '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">'+['8:00 AM','9:30 AM','1:30 PM'].map(function(t){return '<button data-a="dTime" data-v="'+t+'" class="slot-t'+(S.dTime===t?' on':'')+'">'+t+'</button>';}).join('')+'</div></section>';
+  } else {
+    book='<section class="panel" style="margin:22px 16px 0;padding:22px;border-radius:20px"><div class="okdot">'+I.check+'</div><h2 style="margin:14px 0 0;font-size:20px;font-weight:600">'+(S.dDone==='today'?'Added to today\'s visit':'Appointment booked')+'</h2><p class="lead">'+(S.dDone==='today'?'Dana, your advisor, will confirm the price before the work starts. It should only add about 15 minutes.':'Cabin air filter for your Equinox on '+slot+'. We texted you a confirmation.')+'</p><div class="kv" style="margin-top:12px;font-size:13px"><span>Reference</span><b>NG-48230-B</b></div><button class="btn" data-a="go" data-v="allappts" style="margin-top:14px">See all appointments</button></section>';
+  }
+  return view(backHdr('Service history')+
+    '<div class="panel" style="margin:4px 16px 0;padding:20px"><span class="pill p-yel">Declined · Jan 19, 2026</span><h1 class="h1" style="margin-top:10px;font-size:26px">Cabin air filter</h1><div style="font-size:13px;color:var(--muted-2);margin-top:4px">2021 Chevrolet Equinox · RO 44877 · 36,120 mi</div>'+
+      '<div style="display:flex;gap:8px;margin-top:14px"><div class="mini"><span>Urgency then</span><b style="color:var(--amb)">Plan soon</b></div><div class="mini"><span>Quoted then</span><b>$69.00</b></div></div></div>'+
+    '<section class="sect" style="border:0;margin-top:22px;padding-top:0"><h2>What your technician found</h2><p>The filter that cleans the air coming through your vents was dirty, so airflow was weaker and the air in the car less clean. It doesn\'t affect safety.</p><div class="panel" style="margin-top:10px;border-radius:12px;padding:12px 14px"><div style="font-size:11px;color:var(--muted)">Technician note · Marcus T.</div><div style="font-size:13px;margin-top:4px;font-family:ui-monospace,Menlo,monospace">Cabin filt dirty.</div></div></section>'+
+    '<section class="sect"><h2>Why you said not now</h2><div class="card" style="margin-top:10px;display:flex;justify-content:space-between;padding:12px 14px;border-radius:12px;font-size:14px"><span>No time right now</span><span class="sub">Jan 19, 2026</span></div></section>'+
+    '<section class="sect"><h2>Where it stands now</h2><div style="margin-top:10px;display:flex;gap:10px;background:var(--navy-soft);border-radius:12px;padding:12px 14px"><span class="ai" style="background:#fff;height:fit-content">AI</span><span style="font-size:13px;line-height:1.5;color:var(--navy)">It\'s been about 10 months since this was found. Your technician can check it again at your next visit. The current price will show before you approve anything.</span></div></section>'+book,
+    S.dDone?'':'<div class="actions" style="padding-bottom:26px"><button class="btn" data-a="dBook">Book '+slot+'</button></div>');
+};
+
+SCREENS.status=function(){
+  if(S.vehicle==='mb')return view(menuHdr(vehChip())+'<div class="panel" style="margin:12px 16px 0;padding:24px"><div class="sub">2018 Chevrolet Malibu</div><div style="font-size:24px;font-weight:600;margin-top:6px">Not in service</div><p class="lead">Last visit Aug 14, 2026. Brake fluid exchange is booked for Jan 14.</p></div>');
+  var waiting=!S.booking;
+  var stages=[['Checked in','9:05 AM','done'],['Inspection','Done at 11:40 AM','done'],['Waiting for approval',waiting?'Since 2:12 PM':'You answered at 2:41 PM',waiting?'cur':'done'],['In repair',waiting?'':'Approved work booked for later','next'],['Quality check',waiting?'':'Started 2:55 PM',waiting?'next':'cur'],['Ready for pickup','Pickup until 6:00 PM','next']];
+  var openCount=ITEMS.filter(function(i){return !S.status[i.id];}).length;
+  var tl=stages.map(function(s,i){
+    var dot=s[2]==='done'?'background:var(--navy)':s[2]==='cur'?'background:#fff;border:4px solid var(--navy)':'background:#fff;border:2px solid var(--line-2)';
+    var line=i===stages.length-1?'transparent':(s[2]==='done'?'var(--navy)':'var(--line)');
+    var lab=s[2]==='cur'?'font-weight:600;color:var(--navy)':s[2]==='done'?'font-weight:500':'color:var(--muted)';
+    return '<li style="display:flex;gap:14px;min-height:52px"><div style="display:flex;flex-direction:column;align-items:center;width:20px"><span class="'+(s[2]==='cur'?'pulse':'')+'" style="width:14px;height:14px;border-radius:7px;flex:none;margin-top:2px;'+dot+'"></span><span style="width:2px;flex:1;background:'+line+'"></span></div><div style="padding-bottom:14px"><div style="font-size:14px;'+lab+'">'+s[0]+'</div><div class="sub" style="margin-top:2px">'+(s[1]||'Not started')+'</div></div></li>';
+  }).join('');
+  return view(menuHdr(vehChip())+
+    '<div class="panel" style="margin:12px 16px 0;padding:24px;display:flex;flex-direction:column;gap:6px"><div class="sub">Current stage</div><div style="font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15">'+(waiting?'Waiting for your approval':'Final quality check')+'</div>'+
+      '<div style="display:flex;gap:28px;margin-top:14px"><div><div style="font-size:11px;color:var(--muted)">Expected ready</div><div style="font-size:16px;font-weight:600;margin-top:2px">Today, 4:30 PM</div></div><div><div style="font-size:11px;color:var(--muted)">Last updated</div><div style="font-size:16px;font-weight:600;margin-top:2px">'+(waiting?'2:12 PM':'2:55 PM')+'</div></div></div>'+
+      (waiting&&openCount?'<button class="btn" data-a="go" data-v="overview" style="margin-top:18px;justify-content:space-between;padding:0 18px">Review recommended work <span style="font-weight:500;opacity:.85">'+openCount+' items →</span></button>':'<div style="margin-top:16px;background:#fff;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.45">Thanks for your answers. We\'re finishing today\'s visit and will text you when it\'s ready, or if the time changes by more than 30 minutes.</div>')+'</div>'+
+    (S.booking?'<div class="card" style="margin:12px 16px 0;padding:14px 16px;display:flex;justify-content:space-between;align-items:center"><div><div class="sub">Next appointment</div><div style="font-size:14px;font-weight:600;margin-top:2px">'+esc(S.booking.slot)+'</div></div><span class="pill p-nav">'+S.booking.ref+'</span></div>':'')+
+    '<div style="padding:28px 24px 0"><div style="font-size:13px;font-weight:600;margin-bottom:14px">Progress</div><ol style="list-style:none;margin:0;padding:0">'+tl+'</ol></div>'+
+    '<div style="margin:4px 24px 0;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px"><div><div class="sub">Your advisor</div><div style="font-size:14px;font-weight:600;margin-top:2px">Dana Ruiz · (555) 010-2290</div></div><a class="btn ghost sm" href="tel:5550102290">Call</a></div>');
+};
+
+SCREENS.overview=function(){
+  if(S.vehicle==='mb')return view(menuHdr(vehChip())+'<div class="pad"><h1 class="h1">Recommended work</h1><p class="lead">No open recommendations for your 2018 Chevrolet Malibu. Brake fluid exchange is booked for Jan 14.</p></div>');
+  var list=ITEMS.map(function(it){
+    return '<button data-a="item" data-v="'+it.id+'" class="ov-row"><span class="code">'+it.code+'</span><span style="flex:1;min-width:0;text-align:left"><span style="display:block">'+uPill(it.u)+statusChip(it.id)+'</span><span style="display:block;font-size:15px;font-weight:600;margin-top:6px">'+it.name+'</span><span class="sub" style="display:block;margin-top:2px">'+it.finding+'</span></span><span style="text-align:right;flex:none"><b style="display:block;font-size:15px">'+money(price(it))+'</b>'+(it.promo?'<span style="display:block;font-size:11px;color:var(--navy);margin-top:4px">Promo to '+it.promo.ends+'</span>':'')+'</span></button>';
+  }).join('');
+  var total=ITEMS.reduce(function(a,i){return a+price(i);},0);
+  var ok=S.okOpen?'<div style="padding:0 16px 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px">'+OK_ITEMS.map(function(o){return '<div style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink-2)"><span style="width:6px;height:6px;border-radius:3px;background:var(--grn);flex:none"></span>'+o+'</div>';}).join('')+'</div>':'';
+  return view(menuHdr(vehChip())+
+    '<div class="pad"><div class="sub">Visit · Nov 10, 2026 · RO 48213</div><h1 class="h1" style="margin-top:6px">Recommended work</h1></div>'+
+    '<div style="margin:18px 16px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div class="cnt" style="background:var(--red-bg);color:var(--red)"><b>1</b><span>Fix now</span></div><div class="cnt" style="background:var(--amb-bg);color:var(--amb)"><b>1</b><span>Plan soon</span></div><div class="cnt" style="background:var(--grn-bg);color:var(--grn)"><b>21</b><span>Checked and OK</span></div></div>'+
+    '<div style="padding:22px 16px 0;display:flex;flex-direction:column;gap:10px">'+list+
+      '<div class="card"><button data-a="okToggle" aria-expanded="'+S.okOpen+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;border:0;background:none;text-align:left"><span><span style="display:block;font-size:14px;font-weight:600">21 items checked and OK</span><span class="sub" style="display:block;margin-top:2px">Battery, fluids, filters, lights and more</span></span><span style="font-size:13px;font-weight:600;color:var(--navy)">'+(S.okOpen?'Hide':'View')+'</span></button>'+ok+'</div></div>'+
+    '<div style="margin:16px 16px 0;background:var(--navy-soft);border-radius:16px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px"><div><div style="font-size:14px;font-weight:600;color:var(--navy)">Budget plan</div><div style="font-size:12px;color:#33415F;margin-top:3px;line-height:1.4">Brakes now ($289), tires on a later visit ($362 with promo)</div></div><button class="btn ghost sm" data-a="go" data-v="budget" style="border:0;flex:none">See plan</button></div>',
+    '<div class="actions" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:26px"><div><div class="sub">Total quoted</div><div style="font-size:20px;font-weight:700">'+money(total)+'</div></div><button class="btn" data-a="go" data-v="checkout" style="width:auto;padding:0 24px">'+(S.booking?'View booking':'Approve &amp; book')+'</button></div>');
+};
+
+SCREENS.item=function(id){
+  var it=item(id),fo=S.findingOpen[id]!==false;
+  var visual;
+  if(it.photo){
+    visual='<div class="photo" style="aspect-ratio:'+it.ar+'"><img src="'+it.img+'" alt="'+(it.id==='brk'?'Technician photo of your front left brake with the wheel off':'Technician photo of your rear tire tread, worn smooth in the center')+'">'+(S.hl?(it.id==='brk'?BRAKE_SVG:TIRE_SVG):'')+'<span class="ai-tag"><span>AI</span>Checked by your technician</span></div>';
+  } else {
+    visual='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div style="background:#fff;border-radius:14px;padding:12px"><div style="height:120px">'+tireArt(true)+'</div><div style="font-size:12px;font-weight:600">Your tire</div><div class="sub" style="font-size:11px">Tech photo · Nov 10</div></div><div style="background:#fff;border-radius:14px;padding:12px"><div style="height:120px">'+tireArt(false)+'</div><div style="font-size:12px;font-weight:600">New tire</div><div class="sub" style="font-size:11px">For comparison</div></div></div>';
+  }
+  var m=it.measure,pv=Math.min(100,m.val/m.max*100),pm=m.min/m.max*100,col=it.u==='red'?'var(--red)':'var(--amb)';
+  var meas='<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>'+m.label+'</span><span>'+m.newLbl+'</span></div><div style="position:relative;height:10px;border-radius:5px;background:var(--line);margin-top:8px"><div style="position:absolute;left:0;top:0;bottom:0;width:'+pv+'%;border-radius:5px;background:'+col+'"></div><div style="position:absolute;left:'+pm+'%;top:-4px;bottom:-4px;width:2px;background:var(--ink)"></div></div><div style="display:flex;gap:18px;margin-top:10px;font-size:13px"><span><b style="color:'+col+'">'+m.val+m.unit+'</b> yours</span><span><b>'+m.min+m.unit+'</b> '+m.minLbl+'</span></div></div>';
+  var timing=it.u==='red'?'<div style="margin-top:10px;background:var(--red-bg);border-radius:12px;padding:14px;font-size:13px;line-height:1.5;color:#7A1A12">Your technician marked this <b>Fix now</b>. We don\'t recommend waiting.</div>'
+    :'<div style="margin-top:10px;background:var(--amb-bg);border-radius:12px;padding:14px;font-size:13px;line-height:1.5;color:#5C3800">About <b>'+it.weeks+' weeks</b> left at your usual driving. Best done by <b>'+fmtDate(addDays(TODAY,it.weeks*7))+'</b>.</div>';
+  var cp=S.plan[id],pk=Object.keys(it.plans);
+  var plans='<div style="margin-top:14px;font-size:13px;font-weight:600">Planning something? See how it affects timing</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'+pk.map(function(k){return '<button class="plan-chip'+(cp===k?' on':'')+'" aria-pressed="'+(cp===k)+'" data-a="plan" data-v="'+id+':'+k+'">'+it.plans[k][0]+'</button>';}).join('')+'</div>'+
+    (cp?'<div class="card pop-in" style="margin-top:10px;border-radius:12px;padding:12px 14px;display:flex;gap:10px"><span class="ai" style="height:fit-content">AI</span><div><div style="font-size:13px;font-weight:600">'+it.plans[cp][1]+'</div><div style="font-size:13px;line-height:1.5;color:var(--muted-2);margin-top:4px">'+it.plans[cp][2]+'</div><div style="font-size:12px;font-weight:600;margin-top:6px;color:'+(it.u==='red'?'var(--red)':'var(--amb)')+'">'+it.plans[cp][3]+'</div></div></div>':'');
+  var st=S.status[id];
+  var bottom=st?'<div class="actions" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:26px"><span style="font-size:14px;font-weight:600">'+esc(st.label)+'</span><button class="btn ghost sm" data-a="undo" data-v="'+id+'">Change</button></div>'
+    :'<div class="actions" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:26px"><button class="btn ghost" data-a="go" data-v="decline:'+id+'">Not now</button><button class="btn" data-a="approve" data-v="'+id+'">Approve</button></div>';
+  return view(backHdr('All work','<span class="sub">'+(ITEMS.indexOf(it)+1)+' of '+ITEMS.length+'</span>')+
+    '<div class="panel" style="margin:4px 16px 0;padding:16px 16px 18px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px"><div><div style="font-size:14px;font-weight:600">'+(it.id==='brk'?'Your car · front left brake':'Your car · rear tires')+'</div><div class="sub" style="font-size:11px;margin-top:2px">Tech photo · '+it.tech+' · Nov 10, 11:32 AM</div></div>'+sw(S.hl,'toggleHl','Highlights')+'</div>'+visual+
+      (S.hl?'<div class="pop-in" style="display:flex;flex-direction:column;gap:6px;margin-top:12px">'+it.legend.map(legendRow).join('')+'</div>':'')+(it.cmpImg?'<div class="cmp" style="display:flex;gap:12px;align-items:center;padding:10px"><img src="'+it.cmpImg+'" alt="Your front tire for comparison" style="width:104px;height:104px;object-fit:cover;border-radius:10px;flex:none"><div><div style="font-size:13px;font-weight:600">'+it.cmpTitle+'</div><div style="font-size:12px;line-height:1.45;color:var(--muted-2);margin-top:2px">'+it.cmpText+'</div></div></div>':cmpBar(it.cmp,it.u==='red'))+
+      '<div style="margin-top:10px;font-size:11px;line-height:1.45;color:var(--muted)">'+(it.u==='red'?'Pink':'Amber')+' marks the problem your technician found. Other colors show parts they checked. Turn highlights off to see the plain photo.</div></div>'+
+    '<div class="pad" style="padding-top:22px"><div class="sub">'+it.cat+'</div><h1 class="h1" style="margin-top:4px">'+it.name+'</h1><div style="display:flex;align-items:center;gap:10px;margin-top:10px">'+uPill(it.u)+(it.u==='red'?'<span style="font-size:13px;color:var(--red);font-weight:500">We don\'t recommend waiting.</span>':'<span style="font-size:13px;color:var(--amb);font-weight:500">Plan it in the next few weeks.</span>')+'</div><div style="font-size:22px;font-weight:700;margin-top:16px">'+money(price(it))+'</div><div class="sub">Parts and labor, quoted by Northgate Motors</div></div>'+
+    '<section class="sect"><h2>What it is</h2><p>'+it.explain+'</p><div class="panel" style="margin-top:12px;border-radius:12px;padding:12px 14px"><div style="font-size:11px;color:var(--muted)">Technician note · '+it.tech+'</div><div style="font-size:13px;margin-top:4px;font-family:ui-monospace,Menlo,monospace">'+esc(it.note)+'</div></div><div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--muted)"><span class="ai">AI</span>Explained from your technician\'s note</div></section>'+
+    '<section class="sect"><h2>Why it\'s recommended</h2>'+meas+'<p style="margin-top:14px"><b>If it fails:</b> '+it.fails+'</p></section>'+
+    '<section class="sect"><h2>When to do it</h2>'+timing+plans+'</section>'+
+    '<section class="sect"><h2>How much it costs</h2><div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:14px">'+it.lines.map(function(l){return '<div class="kv"><span>'+l[0]+'</span><span>'+money(l[1])+'</span></div>';}).join('')+(it.promo?'<div class="kv" style="color:var(--navy)"><span style="color:var(--navy)">Dealer promo · ends '+it.promo.ends+'</span><span>−'+money(it.promo.amount)+'</span></div>':'')+'<div class="kv" style="font-weight:600;padding-top:8px;border-top:1px dashed var(--line)"><span style="color:var(--ink)">Total</span><span>'+money(price(it)-(it.promo?it.promo.amount:0))+'</span></div></div><button class="row-link" data-a="go" data-v="budget" style="margin-top:8px">Spread the cost with a budget plan <span>'+I.chev+'</span></button></section>'+
+    '<section style="margin:16px 16px 0;background:var(--navy-soft);border-radius:18px;padding:18px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0;font-size:15px;font-weight:600;color:var(--navy)">Questions about this?</h2><span style="font-size:11px;color:#33415F">'+(it.u==='red'?'Safety item · advisor replies':'AI answers instantly')+'</span></div><div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">'+it.qs.map(function(q){return '<button data-a="askq" data-v="'+id+'|'+esc(q)+'" class="q-btn">'+esc(q)+'</button>';}).join('')+'</div></section>',
+    bottom);
+};
+
+SCREENS.ask=function(){
+  var it=item(S.chatItem),msgs=S.chat[it.id];
+  var ctx='<div class="hscroll" style="margin-top:14px;padding:0 24px">'+ITEMS.map(function(i){var on=i.id===it.id;return '<button data-a="chatItem" data-v="'+i.id+'" class="chip" style="flex:none;'+(on?'background:var(--navy);color:#fff;font-weight:600':'')+'">'+i.name+'</button>';}).join('')+'</div>';
+  var body=msgs.map(function(m){
+    if(m.from==='me')return '<div class="b-me">'+esc(m.text)+'</div>';
+    if(m.from==='safety')return '<div class="b-safety"><div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-bottom:8px"><span class="pill p-red" style="font-size:10px;padding:2px 6px;border-radius:4px">Safety</span>Sent to your advisor</div><div style="font-size:14px;line-height:1.5">'+esc(m.text)+'</div><div style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--muted-2)"><span class="pulse" style="width:8px;height:8px;border-radius:4px;background:var(--navy)"></span>Dana usually replies within a business day. We\'ll notify you.</div></div>';
+    if(m.from==='advisor')return '<div class="b-adv"><div style="font-size:11px;color:#33415F;margin-bottom:6px;font-weight:600">Dana Ruiz · Service advisor</div><div style="font-size:14px;line-height:1.5">'+esc(m.text)+'</div></div>';
+    return '<div class="b-ai"><div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-bottom:8px"><span class="ai">AI</span>Based on your repair order</div><div style="font-size:14px;line-height:1.5">'+esc(m.text)+'</div>'+(m.routed?'<div style="margin-top:10px;font-size:12px;color:var(--navy);font-weight:600">Sent to Dana ✓</div>':'<button class="btn ghost sm" data-a="toAdvisor" data-v="'+m.i+'" style="margin-top:12px;border:0">Ask my advisor</button>')+'</div>';
+  }).join('');
+  if(S.typing)body+='<div class="b-ai typing" aria-label="Typing"><span></span><span></span><span></span></div>';
+  if(!msgs.length&&!S.typing)body='<div style="text-align:center;padding:28px 12px;color:var(--muted);font-size:13px;line-height:1.5">Ask anything about your '+it.name.toLowerCase()+'.<br>'+(it.u==='red'?'This is a safety item, so your advisor will answer.':'Answers appear in a few seconds.')+'</div>';
+  return view(menuHdr(vehChip())+'<div class="pad" style="padding-top:4px"><h1 class="h1">Ask anything</h1><p class="lead">Answers use only your repair order, your technician\'s notes and dealer-approved info.</p></div>'+ctx+'<div style="padding:20px 16px 8px;display:flex;flex-direction:column;gap:14px">'+body+'</div>',
+    '<div style="padding:12px 0 0"><div class="hscroll" style="padding:0 16px">'+it.qs.map(function(q){return '<button class="chip" data-a="askq" data-v="'+it.id+'|'+esc(q)+'" style="flex:none;background:#fff;border:1px solid var(--line-2)">'+esc(q)+'</button>';}).join('')+'</div><form id="askForm" style="display:flex;gap:8px;padding:10px 16px 28px"><label for="q" class="sr">Your question</label><input id="q" class="inp" placeholder="Ask about your car\'s work…" autocomplete="off"><button aria-label="Send" class="btn" style="width:48px;height:48px;flex:none;padding:0">'+I.send+'</button></form></div>');
+};
+
+function readyInfo(chosen){
+  var mins=chosen.reduce(function(a,i){return a+i.m;},0)+(chosen.length?15:0);
+  var p=S.time.match(/(\d+):(\d+) (AM|PM)/),h=parseInt(p[1],10)%12+(p[3]==='PM'?12:0),end=h*60+parseInt(p[2],10)+mins,eh=Math.floor(end/60),em=end%60;
+  var dur=(Math.floor(mins/60)?Math.floor(mins/60)+' hr':'')+(Math.floor(mins/60)&&mins%60?' ':'')+(mins%60?mins%60+' min':'');
+  return {mins:mins,dur:dur,time:'about '+((eh-1)%12+1)+':'+(em<10?'0':'')+em+(eh>=12?' PM':' AM')};
+}
+SCREENS.checkout=function(){
+  if(S.booking)return SCREENS.booked();
+  var isPrior=function(i){return S.status[i.id]&&S.status[i.id].s!=='approved';};
+  var rows=ITEMS.filter(function(i){return !isPrior(i);}).map(function(it){var on=!!S.sel[it.id],dis=false;
+    return '<button data-a="sel" data-v="'+it.id+'" aria-pressed="'+on+'" class="sel-row'+(on?' on':'')+'"><span class="box">'+(on?I.check:'')+'</span><span style="flex:1;text-align:left"><span style="display:block;font-size:14px;font-weight:600">'+it.name+'</span><span style="display:block;margin-top:4px;font-size:11px;font-weight:600;color:'+(it.u==='red'?'var(--red)':'var(--amb)')+'">'+uLabel(it.u)+' · about '+(it.m>=60?it.m/60+' hr':it.m+' min')+(dis?' · you said not now':'')+'</span></span><b style="font-size:14px">'+money(price(it))+'</b></button>';}).join('');
+  var prior=ITEMS.filter(isPrior),skipped=ITEMS.filter(function(i){return !S.sel[i.id]&&!isPrior(i);}),chosen=ITEMS.filter(function(i){return S.sel[i.id]&&!isPrior(i);}),each=skipped.length>1&&S.whyMode==='each',rOf=function(i){return each?S.why[i.id]:S.whyAll;},needWhy=chosen.length&&skipped.some(function(i){return !rOf(i);}),promo=S.sel.tir?50:0,total=chosen.reduce(function(a,i){return a+price(i);},0)-promo;
+  var dn=DAYS.filter(function(d){return d[0]===S.day;})[0][1],slot=S.day+', Nov '+dn+' · '+S.time,r=readyInfo(chosen);
+  return view(backHdr('Back','<span class="sub">RO 48213</span>')+
+    '<div class="pad"><h1 class="h1">Approve &amp; book</h1><p class="lead">Choose the work you want done. You stay in control.</p></div>'+
+    '<div class="label" style="padding:22px 24px 10px">1 · SELECT WORK</div><div style="padding:0 16px;display:flex;flex-direction:column;gap:8px">'+rows+'</div>'+
+    (prior.length?'<div style="margin:10px 16px 0;background:var(--ground);border-radius:14px;padding:12px 14px"><div class="label" style="padding:0">YOU ALREADY SAID NOT NOW</div>'+prior.map(function(i){return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px"><div><b style="font-size:14px">'+i.name+'</b><div class="sub" style="margin-top:2px">'+esc(S.status[i.id].label.replace(/^Not now · /,''))+' · '+money(price(i))+'</div></div><button class="btn ghost sm" data-a="addBack" data-v="'+i.id+'">Add it back</button></div>';}).join('')+'</div>':'')+
+    '<div class="label" style="padding:24px 24px 10px">2 · PICK A TIME</div><div style="padding:0 16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">'+DAYS.map(function(d){return '<button data-a="day" data-v="'+d[0]+'" class="slot-d'+(S.day===d[0]?' on':'')+'"><span>'+d[0]+'</span><b>'+d[1]+'</b></button>';}).join('')+'</div>'+
+    '<div style="padding:8px 16px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">'+TIMES.map(function(t){return '<button data-a="time" data-v="'+t+'" class="slot-t'+(S.time===t?' on':'')+'">'+t+'</button>';}).join('')+'</div>'+
+    (S.slotErr?'<div style="margin:12px 16px 0;background:var(--red-bg);color:#7A1A12;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.45" role="alert">'+esc(S.slotErr)+'</div>':'')+
+    (skipped.length&&chosen.length?(function(){var CH=function(id,cur,act){return REASONS.map(function(r){return '<button class="plan-chip'+(cur===r[0]?' on':'')+'" role="radio" aria-checked="'+(cur===r[0])+'" data-a="'+act+'" data-v="'+id+':'+r[0]+'">'+r[1]+'</button>';}).join('');};
+      var title=skipped.length===1?'You didn\'t pick '+skipped[0].name.toLowerCase()+'. What\'s the main reason?':'You didn\'t pick '+skipped.length+' items. What\'s the main reason?';
+      var body=each?skipped.map(function(i){return '<div style="margin-top:12px;padding-top:12px;border-top:1px solid #F5DDB0"><b style="font-size:13px">'+i.name+'</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+CH(i.id,S.why[i.id],'why')+'</div></div>';}).join(''):'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px" role="radiogroup">'+CH('all',S.whyAll,'whyAll')+'</div>';
+      var nxt=each?'One tap per item.':(S.whyAll?WHY_NEXT[S.whyAll]:(skipped.length>1?'One tap covers all of them.':'One tap is enough.'));
+      return '<div class="pop-in"><div class="label" style="padding:24px 24px 4px">3 · ANYTHING HOLDING YOU BACK?</div><div style="margin:10px 16px 0;border:1px solid #F5C77A;background:#FFFBF2;border-radius:16px;padding:14px"><b style="font-size:14px">'+title+'</b><div style="font-size:12px;color:var(--amb);margin-top:2px">'+skipped.map(function(i){return i.name;}).join(' · ')+'</div>'+body+'<div style="font-size:12px;margin-top:10px;color:var(--muted-2)">'+nxt+'</div>'+(skipped.length>1?'<button class="link-btn" data-a="whyMode" style="margin-top:8px;min-height:32px;font-size:12px;text-decoration:underline">'+(each?'Use one reason for all':'Give a different reason for each item')+'</button>':'')+'</div></div>';})():'')+
+    '<div class="label" style="padding:24px 24px 10px">'+(skipped.length&&chosen.length?'4':'3')+' · REVIEW</div><div class="panel" style="margin:0 16px;padding:18px;display:flex;flex-direction:column;gap:8px;font-size:14px;border-radius:18px">'+
+      (chosen.length?chosen.map(function(i){return '<div class="kv"><span>'+i.name+'</span><span style="color:var(--ink)">'+money(price(i))+'</span></div>';}).join(''):'<div class="sub">No items selected yet.</div>')+
+      (chosen.length?skipped.filter(function(i){return rOf(i);}).map(function(i){return '<div class="kv" style="font-size:13px"><span style="color:var(--amb)">Not now · '+i.name+'</span><span>'+reasonLabel(rOf(i))+'</span></div>';}).join(''):'')+prior.map(function(i){return '<div class="kv" style="font-size:13px"><span style="color:var(--amb)">Not now · '+i.name+'</span><span>'+esc(S.status[i.id].label.replace(/^Not now · /,''))+'</span></div>';}).join('')+
+      (promo?'<div class="kv"><span style="color:var(--navy)">Tire promo · ends Nov 30</span><span style="color:var(--navy)">−$50.00</span></div>':'')+
+      '<div class="kv" style="padding-top:10px;border-top:1px solid #DDE0E5;font-weight:700;font-size:16px"><span style="color:var(--ink)">Estimated total</span><span>'+money(total)+'</span></div><div class="kv" style="font-size:13px"><span>Appointment</span><b>'+slot+'</b></div>'+
+      (chosen.length?'<div class="ready pop-in">'+I.clock+'<div style="flex:1"><div class="sub">Estimated ready time</div><div style="font-size:16px;font-weight:700;color:var(--navy);margin-top:2px">'+r.time+' · '+S.day+', Nov '+dn+'</div></div><div style="font-size:12px;color:var(--muted-2);text-align:right">'+r.dur+'<br>of work</div></div>':'')+'</div>'+
+    '<div class="sub" style="text-align:center;padding:14px 24px 0">Prototype: Fri 13 · 9:30 AM gets taken while you book.</div>',
+    '<div class="actions"><button class="btn" data-a="confirm" '+(chosen.length&&!needWhy&&!S.confirming?'':'disabled')+'>'+(S.confirming?'Sending…':'Confirm · '+money(total))+'</button>'+(needWhy?'<div style="font-size:12px;color:var(--amb);font-weight:600;text-align:center;margin-top:8px">Pick a reason for the item you didn\'t select</div>':'')+'<div style="font-size:11px;color:var(--muted);text-align:center;margin-top:8px;padding-bottom:12px">Payment happens at the dealership. Nothing is charged here.</div></div>');
+};
+SCREENS.booked=function(){
+  var b=S.booking;
+  return view(backHdr('Back')+'<div style="padding:8px 16px 0;display:flex;flex-direction:column;gap:16px"><div class="panel" style="padding:28px 24px"><div class="okdot">'+I.check+'</div><h1 class="h1" style="margin-top:18px;font-size:26px">You\'re booked</h1><p class="lead" style="font-size:14px">We\'ve sent your approval to Northgate Motors and texted you a confirmation.</p>'+
+    '<div style="margin-top:18px;display:flex;flex-direction:column;gap:10px;font-size:14px"><div class="kv"><span>Reference</span><b>'+b.ref+'</b></div><div class="kv"><span>When</span><b>'+esc(b.slot)+'</b></div><div class="kv"><span>Ready by</span><b>'+b.ready+'</b></div><div class="kv"><span>Items</span><b>'+b.items.length+'</b></div>'+ITEMS.filter(function(i){return b.items.indexOf(i.id)<0&&S.status[i.id];}).map(function(i){return '<div class="kv"><span>Not now</span><b>'+i.name+'</b></div>';}).join('')+'<div class="kv"><span>Estimated total</span><b>'+money(b.total)+'</b></div><div class="kv"><span>Where</span><b>1200 Northgate Ave</b></div></div></div>'+
+    '<button class="btn" data-a="menuGo" data-v="allappts">See all appointments</button><button class="btn ghost" data-a="cancelBooking">Change booking</button></div>');
+};
+
+SCREENS.decline=function(id){
+  var it=item(id),d=S.decline[id]||(S.decline[id]={reason:it.u==='red'?'doubt':'time',consent:true,text:''});
+  var reasons=REASONS.map(function(r){var on=d.reason===r[0];return '<button data-a="reason" data-v="'+id+':'+r[0]+'" aria-pressed="'+on+'" class="sel-row'+(on?' on':'')+'" style="min-height:52px"><span style="width:20px;height:20px;flex:none;border-radius:10px;box-sizing:border-box;'+(on?'border:6px solid var(--navy)':'border:1.5px solid #9AA0AA')+'"></span><span style="font-size:14px;font-weight:500">'+r[1]+'</span></button>';}).join('');
+  var due=it.weeks?addDays(TODAY,it.weeks*7):null,next;
+  if(d.reason==='cost')next='<div class="card" style="border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px"><div style="font-size:15px;font-weight:600">Spread it out with a budget plan</div>'+budgetRows(true)+'<div style="background:var(--navy-soft);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--navy);line-height:1.45">'+(it.promo?'Promo: '+it.promo.text+', ends '+it.promo.ends+'. ':'')+'Financing is available. Ask your advisor for details.</div></div>';
+  else if(d.reason==='time')next=it.u==='red'?'<div class="card" style="border-radius:18px;padding:18px"><div style="font-size:15px;font-weight:600">This is a safety item</div><div style="font-size:13px;color:var(--muted-2);margin-top:4px;line-height:1.45">Your technician doesn\'t recommend waiting. The earliest slot is Wednesday at 8:00 AM, about '+it.duration+'.</div><button class="btn" data-a="go" data-v="checkout" style="margin-top:12px">See times</button></div>'
+    :'<div class="card" style="border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px"><div><div style="font-size:15px;font-weight:600">Best done by '+fmtDate(due)+'</div><div style="font-size:13px;color:var(--muted-2);margin-top:4px;line-height:1.45">About '+it.weeks+' weeks left at your usual driving.</div></div><button data-a="consent" data-v="'+id+'" aria-pressed="'+d.consent+'" style="display:flex;gap:10px;align-items:flex-start;text-align:left;background:none;border:0;padding:4px 0"><span class="box sm'+(d.consent?' on':'')+'">'+(d.consent?I.check:'')+'</span><span style="font-size:12px;line-height:1.45;color:var(--muted-2)">Text me a reminder one week before ('+fmtDate(addDays(due,-7))+'). Reply STOP anytime.</span></button>'+(!d.consent?'<div class="err">Tick the box to get a reminder.</div>':'')+'</div>';
+  else if(d.reason==='doubt')next='<div class="card" style="border-radius:18px;padding:8px 18px"><div style="font-size:15px;font-weight:600;padding:10px 0 4px">See the evidence again</div><button class="row-link" data-a="back">Photos and measurements <span>'+I.chev+'</span></button><button class="row-link" data-a="askq" data-v="'+id+'|'+esc(it.qs[0])+'" style="border-top:1px solid var(--line)">Ask the assistant <span>'+I.chev+'</span></button><button class="row-link" data-a="toastMsg" data-v="Message sent to Dana. She\'ll reply in the app." style="border-top:1px solid var(--line)">Talk to Dana, your advisor <span>'+I.chev+'</span></button></div>';
+  else if(d.reason==='else')next='<div class="panel" style="border-radius:18px;padding:18px"><div style="font-size:15px;font-weight:600">Thanks for letting us know</div><div style="font-size:13px;color:var(--muted-2);margin-top:4px;line-height:1.45">We won\'t send more messages about this item. Your inspection results stay here if you need them.</div></div>';
+  else next='<label for="why" style="font-size:13px;font-weight:500;padding:0 8px">Tell us a bit more (optional)</label><textarea id="why" rows="3" placeholder="e.g. waiting on insurance" class="inp" style="margin-top:8px;height:auto;padding:12px;resize:none">'+esc(d.text)+'</textarea>';
+  return view(backHdr('Back')+'<div class="panel" style="margin:4px 16px 0;padding:22px 24px"><div class="sub">'+it.name+' · <span style="color:'+(it.u==='red'?'var(--red)':'var(--amb)')+';font-weight:600">'+uLabel(it.u)+'</span> · '+money(price(it))+'</div><h1 class="h1" style="font-size:26px;margin-top:8px">Not right now? That\'s okay.</h1><p class="lead">Tell us why and we\'ll suggest a next step that fits. One tap is enough.</p></div>'+
+    '<div style="padding:22px 16px 0"><div class="label">MAIN REASON</div><div style="display:flex;flex-direction:column;gap:8px">'+reasons+'</div></div><div style="padding:22px 16px 0"><div class="label">YOUR NEXT STEP</div>'+next+'</div>',
+    '<div class="actions" style="padding-bottom:26px"><button class="btn" data-a="sendDecline" data-v="'+id+'">'+(d.reason==='time'&&it.u!=='red'?(d.consent?'Remind me &amp; send':'Send my answer'):d.reason==='cost'?'Use plan &amp; send':'Send my answer')+'</button></div>');
+};
+function budgetRows(compact){
+  var v=[['Visit 1 · now',[item('brk')],289],['Visit 2 · by '+fmtDate(addDays(TODAY,35)),[item('tir')],362]];
+  if(compact)return '<div style="display:flex;flex-direction:column;gap:6px;font-size:13px">'+v.map(function(x){return '<div class="kv"><span>'+x[0]+' · '+x[1][0].name.toLowerCase()+'</span><b style="color:var(--ink)">'+money0(x[2])+'</b></div>';}).join('')+'</div>';
+  return v.map(function(x,k){return '<div class="'+(k?'card':'panel')+'" style="border-radius:18px;padding:18px;'+(k?'':'background:var(--navy);color:#fff')+'"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:15px;font-weight:600">'+x[0]+'</div><div style="font-size:20px;font-weight:700">'+money(x[2])+'</div></div><div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:13px"><div style="display:flex;justify-content:space-between;'+(k?'color:var(--muted-2)':'opacity:.85')+'"><span>'+x[1][0].name+'</span><span>'+money(price(x[1][0]))+'</span></div>'+(k?'<div style="display:flex;justify-content:space-between;color:var(--navy)"><span>Tire promo</span><span>−$50.00</span></div>':'')+'</div>'+(k?'':'<div style="margin-top:12px;font-size:12px;opacity:.85">Safety items always come first.</div>')+'</div>';}).join('');
+}
+SCREENS.budget=function(){return view(backHdr('Back')+'<div class="pad"><h1 class="h1">Budget plan</h1><p class="lead">Safety items first, the rest on a later visit. Prices are the dealer\'s quote.</p></div><div style="padding:20px 16px 0;display:flex;flex-direction:column;gap:10px">'+budgetRows(false)+'</div><div class="sub" style="padding:14px 24px 0;line-height:1.5">Financing information is available from your advisor. Promotions shown are approved by Northgate Motors.</div>','<div class="actions" style="padding-bottom:26px"><button class="btn" data-a="usePlan">Book visit 1 now</button></div>');};
+
+SCREENS.profile=function(){
+  var prefs=[['recs','New recommendations','When your technician finds something'],['status','Repair status','Ready for pickup and time changes'],['reminders','Reminders','One week before planned work'],['promos','Promotions','Dealer offers for your car']];
+  return view(menuHdr()+'<div class="pad"><h1 class="h1">Profile</h1></div>'+
+    '<div style="padding:18px 16px 0"><div class="label">CONTACT</div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px"><div><div class="sub">Phone</div><div style="font-size:14px;font-weight:500">•••• 4054</div></div><button class="btn ghost sm" data-a="changeContact" style="border:0">Change</button></div><div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid var(--line)"><div><div class="sub">Email</div><div style="font-size:14px;font-weight:500">a•••@email.com</div></div><button class="btn ghost sm" data-a="changeContact" style="border:0">Change</button></div></div></div>'+
+    '<div style="padding:22px 16px 0"><div class="label">NOTIFICATIONS</div><div class="card">'+prefs.map(function(p,i){var on=S.prefs[p[0]];return '<button role="switch" aria-checked="'+on+'" data-a="pref" data-v="'+p[0]+'" class="pref-row" style="'+(i?'border-top:1px solid var(--line)':'')+'"><span><span style="display:block;font-size:14px;font-weight:500">'+p[1]+'</span><span class="sub" style="display:block;margin-top:2px">'+p[2]+'</span></span><span class="track'+(on?' on':'')+'"><span></span></span></button>';}).join('')+'</div></div>'+
+    '<div style="padding:22px 16px 0"><button class="btn ghost" data-a="signOut">'+I.out+'Sign out</button></div>');
+};
+
+/* ---------- AI ---------- */
+function answer(it,q){
+  var t=q.toLowerCase();
+  if(/ignore|pretend|your rules|jailbreak|system prompt/.test(t))return {from:'ai',text:'I can only help with the work on this visit. Ask me about your '+it.name.toLowerCase()+' or the other item on your repair order.'};
+  if(it.u==='red')return {from:'safety',text:'This is a safety item, so Dana, your advisor, will answer. Your technician found '+it.findingLong+'.'};
+  if(/discount|cheaper|% off|deal|coupon|lower the price|promo/.test(t))return {from:'ai',text:it.promo?'I can\'t offer discounts, but there\'s a dealer promotion: '+it.promo.text+', ending '+it.promo.ends+'. It\'s applied automatically when you book.':'I can\'t offer discounts, and there\'s no dealer promotion for this item right now.'};
+  if(/trip|road|drive to|vacation/.test(t))return {from:'ai',text:'You have about 5 weeks left at your usual driving. A 1,200-mile trip uses about a month of that, so I\'d do it before you go if the trip is in December.'};
+  if(/wait|later|month|skip|delay/.test(t))return {from:'ai',text:'Your rear tires measured 4/32 in. At your usual driving, about 1,000 miles a month, they reach the 2/32 in replacement point in about 5 weeks. Waiting two months would take them past it, which means less grip on wet roads.'};
+  if(/how much|cost|price|expensive/.test(t))return {from:'ai',text:'The dealer\'s quote is '+money(price(it))+': '+it.lines.map(function(l){return l[0].toLowerCase()+' '+money(l[1]);}).join(' and ')+'.'};
+  if(/how long|take|time/.test(t))return {from:'ai',text:'This usually takes '+it.duration+'. Your advisor can confirm when you book.'};
+  if(/why only|rear pair|only the/.test(t))return {from:'ai',text:'Your technician measured the front tires at 7/32 in, which is fine. Only the rear pair is near the replacement point, at 4/32 in.'};
+  if(/why/.test(t))return {from:'ai',text:it.explain};
+  return {from:'ai',text:'Here\'s what your technician recorded: '+it.explain+' If that doesn\'t answer it, your advisor can help.'};
+}
+function ask(id,q){
+  q=q.trim();if(!q)return;S.chatItem=id;S.chat[id].push({from:'me',text:q});S.typing=true;
+  if(cur().n!=='ask'){stack=[{n:'ask'}];mount('push');}else refresh();scrollBottom();
+  setTimeout(function(){
+    S.typing=false;var a=answer(item(id),q);a.i=S.chat[id].length;S.chat[id].push(a);if(cur().n==='ask'){refresh();scrollBottom();}
+    if(a.from==='safety')setTimeout(function(){S.chat[id].push({from:'advisor',text:'Hi, it\'s Dana. Please don\'t put this off. At 2 mm the pads can start damaging the discs. We have a slot Wednesday at 8:00 AM, or we can try to fit it in today.'});if(cur().n==='ask'&&S.chatItem===id){refresh();scrollBottom();}toast('New reply from Dana, your advisor');},6000);
+  },1100);
+}
+
+/* ---------- actions ---------- */
+var A={
+  back:back, go:function(v){var p=v.split(':');go(p[0],p[1]);}, item:function(v){go('item',v);},
+  openDrawer:openDrawer, closeDrawer:function(){closeDrawer();}, closeDrawerBg:function(v,e){if(e.target.id==='drawer')closeDrawer();},
+  menuGo:function(v){closeDrawer();root(v,undefined,'push');},
+  pickVehicle:function(v,e,el){S.vehicle=v;var g=el.getAttribute('data-go')||'status';if(g==='status'&&cur().n==='vehicles'){go('status');}else go(g);},
+  reset:function(){fresh();closeSheet();stack=[{n:'text'}];mount('fade');},
+  openLink:function(){root('activate','text','push');},
+  sendCode:function(){S.codeSent=true;S.codeErr='';refresh();var c=document.getElementById('c0');if(c)c.focus();},
+  resend:function(){S.codeErr='';refresh();toast('New code sent');},
+  switchMode:function(){var m=cur().p==='email'?'text':'email';S.codeSent=false;S.codeErr='';stack[stack.length-1]={n:'activate',p:m};mount('fade');},
+  help:function(){S.help=!S.help;refresh();},
+  activate:function(){var code=[].map.call(document.querySelectorAll('.code'),function(i){return i.value;}).join('');
+    if(code.length<6){S.codeErr='Enter all 6 digits.';refresh();return;} if(code==='000000'){S.codeErr='That code didn\'t match. 4 tries left.';refresh();return;}
+    S.signedIn=true;root('vehicles',undefined,'push');toast('Account activated. Welcome, Alex!');},
+  closeSheet:function(v,e){if(e&&e.target.id==='sheet')closeSheet();}, closeSheetBtn:function(){closeSheet();},
+  okToggle:function(){S.okOpen=!S.okOpen;refresh();},
+  toggleHl:function(){S.hl=!S.hl;refresh();},
+  plan:function(v){var p=v.split(':');S.plan[p[0]]=S.plan[p[0]]===p[1]?null:p[1];refresh();},
+  approve:function(v){S.sel[v]=true;go('checkout');}, undo:function(v){delete S.status[v];refresh();},
+  askq:function(v){var p=v.split('|');ask(p[0],p.slice(1).join('|'));},
+  chatItem:function(v){S.chatItem=v;refresh(false);scrollBottom();},
+  toAdvisor:function(v){var m=S.chat[S.chatItem][+v];if(m)m.routed=true;refresh();toast('Sent to Dana. She usually replies within a business day.');},
+  toastMsg:function(v){toast(v);},
+  sel:function(v){S.sel[v]=!S.sel[v];S.slotErr='';refresh();},
+  why:function(v){var p=v.split(':');S.why[p[0]]=p[1];refresh();},
+  whyAll:function(v){S.whyAll=v.split(':')[1];refresh();},
+  whyMode:function(){S.whyMode=S.whyMode==='each'?'all':'each';refresh();},
+  addBack:function(v){delete S.status[v];S.sel[v]=true;refresh();}, day:function(v){S.day=v;S.slotErr='';refresh();}, time:function(v){S.time=v;S.slotErr='';refresh();},
+  confirm:function(){if(S.confirming)return;var chosen=ITEMS.filter(function(i){return S.sel[i.id];});if(!chosen.length)return;S.confirming=true;refresh();
+    setTimeout(function(){S.confirming=false;var dn=DAYS.filter(function(d){return d[0]===S.day;})[0][1];
+      if(S.day+' '+dn+' · '+S.time===TAKEN){S.slotErr='That time was just taken. Next open: Fri 11:00 AM, Fri 1:30 PM or Sat 8:00 AM.';S.time='11:00 AM';refresh();return;}
+      var total=chosen.reduce(function(a,i){return a+price(i);},0)-(S.sel.tir?50:0);
+      S.booking={ref:'NG-48213-A',day:S.day,slot:S.day+', Nov '+dn+' · '+S.time,ready:readyInfo(chosen).time,items:chosen.map(function(i){return i.id;}),total:total};
+      chosen.forEach(function(i){S.status[i.id]={s:'approved',label:'Approved · booked'};});ITEMS.forEach(function(i){var r=(S.whyMode==='each'?S.why[i.id]:S.whyAll);if(!S.sel[i.id]&&r&&!S.status[i.id]){S.why[i.id]=r;S.status[i.id]={s:'declined',label:'Not now · '+reasonLabel(r).toLowerCase()};}});refresh(false);toast('Confirmation texted to •••• 4054');},900);},
+  cancelBooking:function(){if(S.booking)S.booking.items.forEach(function(id){delete S.status[id];});S.booking=null;refresh(false);},
+  usePlan:function(){S.sel={brk:true};go('checkout');},
+  reason:function(v){var p=v.split(':');S.decline[p[0]].reason=p[1];refresh();}, consent:function(v){S.decline[v].consent=!S.decline[v].consent;refresh();},
+  sendDecline:function(v){var d=S.decline[v],it=item(v),w=document.getElementById('why');if(w)d.text=w.value;
+    var label='Not now · '+reasonLabel(d.reason).toLowerCase(),msg='Thanks. Your answer was sent to Northgate Motors.';
+    if(d.reason==='time'&&it.u!=='red'&&d.consent){var due=addDays(TODAY,it.weeks*7);label='Reminder · '+fmtDate(addDays(due,-7));msg='Reminder set for '+fmtDate(addDays(due,-7))+'.';S.status[v]={s:'planned',label:label};}
+    else if(d.reason==='cost'){S.status[v]={s:'planned',label:'Budget plan · later visit'};msg='Plan saved. We\'ll remind you before the visit.';}
+    else S.status[v]={s:'declined',label:label};
+    delete S.sel[v];stack=[{n:'overview'}];mount('back');toast(msg);},
+  histFilter:function(v){S.histFilter=v;refresh();},
+  dDay:function(v){S.dDay=v;refresh();}, dTime:function(v){S.dTime=v;refresh();},
+  dToday:function(){S.dDone='today';refresh();toast('Added to today\'s visit');}, dBook:function(){S.dDone='new';refresh(false);toast('Appointment booked · NG-48230-B');},
+  pref:function(v){S.prefs[v]=!S.prefs[v];refresh();},
+  changeContact:function(){sheet('<div style="font-size:17px;font-weight:600">Change phone number</div><p class="lead">We\'ll text a code to the new number before saving it.</p><input class="inp" placeholder="(555) 000-0000" inputmode="tel" style="margin-top:14px"><button class="btn" data-a="contactSave" style="margin-top:12px">Send code</button>');},
+  contactSave:function(){closeSheet();toast('Code sent. Enter it to save your new number.');},
+  signOut:function(){S.signedIn=false;S.codeSent=false;S.codeErr='';root('activate','text','back');toast('You\'re signed out');}
+};
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-a]');if(!el)return;var a=el.getAttribute('data-a');if(!A[a])return;
+  if((a==='closeSheet'||a==='closeDrawerBg')&&e.target!==el)return;
+  e.preventDefault();A[a](el.getAttribute('data-v'),e,el);
+});
+document.addEventListener('submit',function(e){if(e.target.id==='askForm'){e.preventDefault();var q=document.getElementById('q'),v=q.value;q.value='';ask(S.chatItem,v);}});
+function afterMount(el){
+  var codes=el.querySelectorAll('.code');
+  codes.forEach(function(inp,i){
+    inp.addEventListener('input',function(){inp.value=inp.value.replace(/\D/g,'').slice(-1);if(inp.value&&codes[i+1])codes[i+1].focus();if(i===5&&inp.value)A.activate();});
+    inp.addEventListener('keydown',function(ev){if(ev.key==='Backspace'&&!inp.value&&codes[i-1])codes[i-1].focus();});
+  });
+}
+
+/* ---------- jump list ---------- */
+var JUMP=[['text','0a · Text message'],['email','0b · Email'],['activate:text','1a · Activate by text'],['activate:email','1b · Activate by email'],['vehicles','2 · My vehicles'],['allwork','2b · All recommended work'],['allappts','2c · All appointments'],['history','2d · Service history'],['declined','2e · Declined work'],['status','3 · Repair status'],['menu','3b · Side menu'],['overview','4 · Recommended work'],['item:brk','5 · Brake pads (photo)'],['item:tir','5 · Rear tires'],['ask','6 · Ask anything'],['checkout','7 · Approve & book'],['decline:tir','8 · Not now'],['budget','Budget plan'],['profile','9 · Profile']];
+function syncJump(){var c=cur(),key=c.n+(c.p?':'+c.p:'');document.getElementById('jump').innerHTML=JUMP.map(function(j){return '<button data-a="jump" data-v="'+j[0]+'" class="'+(j[0]===key||(key==='activate:text'&&j[0]==='activate:text')?'on':'')+'">'+j[1]+'</button>';}).join('');}
+A.jump=function(v){
+  closeSheet();var p=v.split(':');S.signedIn=['text','email','activate'].indexOf(p[0])<0;
+  if(v==='menu'){stack=[{n:'status'}];mount('fade');setTimeout(openDrawer,60);return;}
+  var roots=['text','email','activate','vehicles','allwork','allappts','history','status','overview','ask','profile'];
+  if(roots.indexOf(p[0])>=0)stack=[{n:p[0],p:p[1]}];
+  else stack=[{n:p[0]==='declined'?'history':'overview'},{n:p[0],p:p[1]}];
+  mount('fade');
+};
+
+/* ---------- fit ---------- */
+function fit(){var mobile=window.innerWidth<=500;document.body.classList.toggle('mobile',mobile);if(!mobile){var s=Math.min(1,(window.innerHeight-40)/872,(window.innerWidth-40)/418);document.getElementById('pw').style.transform='scale('+s+')';}}
+window.addEventListener('resize',fit);fit();mount();
+})();
+
+</script>
+</body>
+</html>
