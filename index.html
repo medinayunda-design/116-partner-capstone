@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Northgate Service</title>
+<title>Service Explainer — iPhone prototype</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{--navy:#1B2A4E;--navy-2:#0F1A33;--navy-soft:#E8ECF5;--ground:#F2F3F5;--line:#E3E5E9;--line-2:#C9CDD4;--ink:#14171F;--ink-2:#2A2F3A;--muted:#5B6270;--muted-2:#4A5160;--red:#B42318;--red-bg:#FDECEA;--amb:#8A5300;--amb-bg:#FFF4DE;--grn:#1E6B3F;--grn-bg:#E6F4EC;--hl:#E2552B}
@@ -44,10 +44,6 @@ body.mobile .phone{width:100%;height:100%;border-radius:0;padding:0;box-shadow:n
 body.mobile .phone:before,body.mobile .phone:after,body.mobile .island,body.mobile .sbar,body.mobile .homebar{display:none}
 body.mobile .screen{width:100%;height:100%;border-radius:0}
 body.mobile #views{top:0}
-.side{display:none!important}
-/* keep buttons clear of the host's bottom-right badge */
-body.mobile .screen{height:calc(100% - 72px)}body.mobile .phone{background:#fff}
-@media (min-width:501px){body.mobile{background:#E9ECF2}body.mobile .stage{background:#E9ECF2}body.mobile .phone-wrap{width:440px!important;max-width:100%}body.mobile .phone{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 10px 40px rgba(20,30,60,.12)}}
 
 /* views */
 .view{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
@@ -180,7 +176,7 @@ button{transition:transform .12s ease,background-color .15s ease}button:active{t
 .jump{max-height:52vh;overflow-y:auto}
 </style>
 </head>
-<body class="mobile">
+<body>
 <div class="stage">
   <aside class="side" aria-label="Prototype controls">
     <div><div class="sub">Tool 1 · Owner website</div><h1 style="margin-top:6px">Service Explainer</h1></div>
@@ -273,7 +269,7 @@ function fresh(){S={why:{},whyAll:null,whyMode:'all',signedIn:false,codeSent:fal
 fresh();
 
 /* ---------- router ---------- */
-var stack=[{n:'activate',p:'text'}];
+var stack=[{n:'text'}];
 function cur(){return stack[stack.length-1];}
 function mount(anim){
   var c=cur(),old=$views.lastElementChild,el=document.createElement('div');
@@ -643,7 +639,7 @@ var A={
   openDrawer:openDrawer, closeDrawer:function(){closeDrawer();}, closeDrawerBg:function(v,e){if(e.target.id==='drawer')closeDrawer();},
   menuGo:function(v){closeDrawer();root(v,undefined,'push');},
   pickVehicle:function(v,e,el){S.vehicle=v;var g=el.getAttribute('data-go')||'status';if(g==='status'&&cur().n==='vehicles'){go('status');}else go(g);},
-  reset:function(){fresh();closeSheet();stack=[{n:'activate',p:'text'}];mount('fade');},
+  reset:function(){fresh();closeSheet();stack=[{n:'text'}];mount('fade');},
   openLink:function(){root('activate','text','push');},
   sendCode:function(){S.codeSent=true;S.codeErr='';refresh();var c=document.getElementById('c0');if(c)c.focus();},
   resend:function(){S.codeErr='';refresh();toast('New code sent');},
@@ -716,7 +712,7 @@ A.jump=function(v){
 };
 
 /* ---------- fit ---------- */
-function fit(){var mobile=true;document.body.classList.toggle('mobile',mobile);if(!mobile){var s=Math.min(1,(window.innerHeight-40)/872,(window.innerWidth-40)/418);document.getElementById('pw').style.transform='scale('+s+')';}}
+function fit(){var mobile=window.innerWidth<=500;document.body.classList.toggle('mobile',mobile);if(!mobile){var s=Math.min(1,(window.innerHeight-40)/872,(window.innerWidth-40)/418);document.getElementById('pw').style.transform='scale('+s+')';}}
 window.addEventListener('resize',fit);fit();mount();
 })();
 
